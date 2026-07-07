@@ -1,0 +1,34 @@
+{
+  "name": "@hd-wallet/connectors",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connector adapters for HD Wallet Service Kit: EIP-1193, EIP-6963, viem, wagmi/RainbowKit, and WalletConnect bridge helpers.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hd-wallet/shared": "0.1.0"
+  },
+  "peerDependencies": {
+    "viem": "^2.41.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@hd-wallet/shared",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared types, errors, and vault schema validation for HD Wallet Service Kit.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "zod": "^4.1.13"
+  },
+  "peerDependencies": {
+    "viem": "^2.41.0"
+  },
+  "license": "MIT"
+}

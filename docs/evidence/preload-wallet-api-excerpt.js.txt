@@ -1,0 +1,45 @@
+// Source: /tmp/barkx_source/out/preload/index.js
+// Generated numbered excerpt for reverse_hd_wallet docs
+
+// ===== auth/wallet preload bridge (1-40) =====
+00001: "use strict";
+00002: Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+00003: const electron = require("electron");
+00004: const api = {
+00005:   auth: {
+00006:     isInitialized: () => electron.ipcRenderer.invoke("auth:isInitialized"),
+00007:     isUnlocked: () => electron.ipcRenderer.invoke("auth:isUnlocked"),
+00008:     setup: (password) => electron.ipcRenderer.invoke("auth:setup", password),
+00009:     setupFromMnemonic: (password, mnemonic) => electron.ipcRenderer.invoke("auth:setupFromMnemonic", password, mnemonic),
+00010:     unlock: (password) => electron.ipcRenderer.invoke("auth:unlock", password),
+00011:     isBackedUp: () => electron.ipcRenderer.invoke("auth:isBackedUp"),
+00012:     confirmBackup: () => electron.ipcRenderer.invoke("auth:confirmBackup"),
+00013:     peekMnemonic: () => electron.ipcRenderer.invoke("auth:peekMnemonic"),
+00014:     lock: () => electron.ipcRenderer.invoke("auth:lock"),
+00015:     reset: () => electron.ipcRenderer.invoke("auth:reset")
+00016:   },
+00017:   wallet: {
+00018:     list: () => electron.ipcRenderer.invoke("wallet:list"),
+00019:     create: () => electron.ipcRenderer.invoke("wallet:create"),
+00020:     import: (pk) => electron.ipcRenderer.invoke("wallet:import", pk),
+00021:     remove: (addr, password) => electron.ipcRenderer.invoke("wallet:remove", addr, password),
+00022:     select: (addr) => electron.ipcRenderer.invoke("wallet:select", addr),
+00023:     selected: () => electron.ipcRenderer.invoke("wallet:selected"),
+00024:     rename: (addr, name) => electron.ipcRenderer.invoke("wallet:rename", addr, name),
+00025:     exportPrivateKey: (addr, password) => electron.ipcRenderer.invoke("wallet:exportPrivateKey", addr, password),
+00026:     balances: (addr) => electron.ipcRenderer.invoke("wallet:balances", addr),
+00027:     estimateSend: (p) => electron.ipcRenderer.invoke("wallet:estimateSend", p),
+00028:     maxSend: (p) => electron.ipcRenderer.invoke("wallet:maxSend", p),
+00029:     send: (p) => electron.ipcRenderer.invoke("wallet:send", p),
+00030:     whitelist: () => electron.ipcRenderer.invoke("wallet:whitelist"),
+00031:     rpcInfo: () => electron.ipcRenderer.invoke("wallet:rpcInfo"),
+00032:     tokenList: (addr) => electron.ipcRenderer.invoke("wallet:tokenList", addr),
+00033:     previewToken: (addr) => electron.ipcRenderer.invoke("wallet:previewToken", addr),
+00034:     addToken: (owner, tokenAddr) => electron.ipcRenderer.invoke("wallet:addToken", owner, tokenAddr),
+00035:     removeToken: (owner, tokenAddr) => electron.ipcRenderer.invoke("wallet:removeToken", owner, tokenAddr),
+00036:     activity: (addr) => electron.ipcRenderer.invoke("wallet:activity", addr)
+00037:   },
+00038:   session: {
+00039:     list: () => electron.ipcRenderer.invoke("session:list"),
+00040:     get: (id) => electron.ipcRenderer.invoke("session:get", id),
+

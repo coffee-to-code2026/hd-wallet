@@ -1,0 +1,47 @@
+{
+  "name": "hd-wallet-service-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "clean": "find packages apps -maxdepth 2 -type d -name dist -prune -exec rm -rf {} +",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/shared/tsconfig.json --noEmit && tsc -p packages/wallet-core/tsconfig.json --noEmit && tsc -p packages/wallet-service/tsconfig.json --noEmit && vue-tsc -p packages/wallet-vue/tsconfig.json --noEmit && tsc -p packages/wallet-local-client/tsconfig.json --noEmit && tsc -p packages/ethers-adapter/tsconfig.json --noEmit && tsc -p packages/connectors/tsconfig.json --noEmit && tsc -p packages/registry/tsconfig.json --noEmit && vue-tsc -p apps/demo/tsconfig.json --noEmit && tsc -p apps/local-service/tsconfig.json --noEmit",
+    "build:packages": "yarn workspace @hd-wallet/shared build && yarn workspace @hd-wallet/wallet-core build && yarn workspace @hd-wallet/wallet-service build && yarn workspace @hd-wallet/wallet-vue build && yarn workspace @hd-wallet/wallet-local-client build && yarn workspace @hd-wallet/ethers-adapter build && yarn workspace @hd-wallet/connectors build && yarn workspace @hd-wallet/registry build",
+    "build": "yarn typecheck && yarn build:packages && yarn workspace @hd-wallet/demo build && yarn workspace @hd-wallet/local-service build && yarn workspace @hd-wallet/docs build",
+    "docs:dev": "yarn workspace @hd-wallet/docs dev",
+    "docs:build": "yarn workspace @hd-wallet/docs build",
+    "dev": "node scripts/dev-all.mjs",
+    "dev:all": "node scripts/dev-all.mjs",
+    "dev:local": "yarn workspace @hd-wallet/local-service dev",
+    "release:audit": "node scripts/release-audit.mjs",
+    "release:pack": "node scripts/release-pack.mjs",
+    "release:smoke": "node scripts/release-smoke.mjs",
+    "release:check": "yarn test && yarn build && yarn workspace @hd-wallet/local-service smoke && yarn release:audit && yarn release:smoke"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.8.0",
+    "@scure/bip32": "^1.7.0",
+    "@scure/bip39": "^1.6.0",
+    "ethers": "^6.17.0",
+    "nanoid": "^5.1.6",
+    "viem": "^2.41.0",
+    "vue": "^3.5.24",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "fake-indexeddb": "^6.2.5",
+    "typescript": "^5.8.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9",
+    "vue-tsc": "^2.2.12"
+  },
+  "license": "MIT"
+}

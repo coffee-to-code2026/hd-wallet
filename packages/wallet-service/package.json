@@ -1,0 +1,43 @@
+{
+  "name": "@hd-wallet/wallet-service",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Embeddable wallet service API with lockout, auto-lock, and storage adapters.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./file-storage": {
+      "types": "./dist/adapters/fileStorage.d.ts",
+      "import": "./dist/file-storage.js"
+    },
+    "./tauri-storage": {
+      "types": "./dist/adapters/tauriStorage.d.ts",
+      "import": "./dist/tauri-storage.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hd-wallet/shared": "0.1.0",
+    "@hd-wallet/wallet-core": "0.1.0"
+  },
+  "peerDependencies": {
+    "viem": "^2.41.0"
+  },
+  "license": "MIT"
+}

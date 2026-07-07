@@ -1,0 +1,31 @@
+{
+  "name": "@hd-wallet/local-service",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Loopback-only local HTTP service for HD Wallet Service Kit.",
+  "main": "./dist/index.js",
+  "scripts": {
+    "dev": "yarn build && node dist/index.js --host 127.0.0.1 --port 37987 --vault-dir ../../_workspace/local-service/vault --config ../../_workspace/local-service/local-service.json",
+    "start": "node dist/index.js",
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist",
+    "smoke": "yarn build && node dist/smoke.js"
+  },
+  "dependencies": {
+    "@hd-wallet/shared": "0.1.0",
+    "@hd-wallet/wallet-service": "0.1.0",
+    "viem": "^2.41.0"
+  },
+  "bin": {
+    "hd-wallet-local-service": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT"
+}

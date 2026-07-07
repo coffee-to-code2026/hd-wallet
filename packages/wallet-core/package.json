@@ -1,0 +1,38 @@
+{
+  "name": "@hd-wallet/wallet-core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Crypto, HD derivation, and encrypted vault primitives for HD Wallet Service Kit.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hd-wallet/shared": "0.1.0",
+    "@noble/hashes": "^1.8.0",
+    "@scure/bip32": "^1.7.0",
+    "@scure/bip39": "^1.6.0",
+    "nanoid": "^5.1.6"
+  },
+  "peerDependencies": {
+    "viem": "^2.41.0"
+  },
+  "license": "MIT"
+}

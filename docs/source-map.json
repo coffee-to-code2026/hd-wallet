@@ -1,0 +1,61 @@
+{
+  "extraction": {
+    "app": "/Users/zane/Documents/pro/BarkX Assistant Preview V1.8/BarkX Assistant Preview.app",
+    "asar": "/Users/zane/Documents/pro/BarkX Assistant Preview V1.8/BarkX Assistant Preview.app/Contents/Resources/app.asar",
+    "extract_command": "npx --yes @electron/asar extract './BarkX Assistant Preview.app/Contents/Resources/app.asar' /tmp/barkx_source",
+    "extracted_root": "/tmp/barkx_source/out"
+  },
+  "main": {
+    "file": "/tmp/barkx_source/out/main/index.js",
+    "symbols": {
+      "HDKey": "16148-16365",
+      "hdKeyToAccount": "16570-16578",
+      "mnemonicToAccount": "16579-16582",
+      "deriveKey/enc/dec": "19203-19217",
+      "WalletVault": "19219-19601",
+      "WalletVault.setup": "19290-19319",
+      "WalletVault.setupFromMnemonic": "19326-19361",
+      "WalletVault.confirmBackup": "19363-19367",
+      "WalletVault.peekMnemonicForBackup": "19373-19380",
+      "WalletVault.unlock": "19386-19406",
+      "WalletVault.buildSigner": "19416-19423",
+      "WalletVault.createAccount": "19452-19464",
+      "WalletVault.importPrivateKey": "19465-19476",
+      "WalletVault.removeAccount": "19484-19504",
+      "WalletVault.exportPrivateKey": "19538-19561",
+      "signThenBroadcast": "19675-19688",
+      "makeSignerHandler": "21650-21833",
+      "startSigner": "21834-21852",
+      "VAULT_PATH/vault instance": "21936-21945",
+      "resetProfile": "21968-21994",
+      "loginGuard": "22732-22769",
+      "ensureSigner": "22236-22239",
+      "registerIpc auth/wallet": "23085-23142"
+    }
+  },
+  "preload": {
+    "file": "/tmp/barkx_source/out/preload/index.js",
+    "symbols": {
+      "window.barkx.auth": "1-17",
+      "window.barkx.wallet": "18-40"
+    }
+  },
+  "renderer": {
+    "file": "/tmp/barkx_source/out/renderer/assets/index-CPvAfq2_.js",
+    "symbols": {
+      "Login": "48602-48794",
+      "BackupGate": "48803-48888",
+      "Wallet": "51659-51924",
+      "CreateConfirmModal": "51925-51948",
+      "ImportModal": "51949-51971",
+      "RemoveModal": "52092-52135",
+      "ExportModal": "52136-52207",
+      "App backup gating": "52980-53100"
+    }
+  },
+  "graph_project": "tmp-barkx_source",
+  "notes": [
+    "codebase-memory get_code_snippet returned source metadata but not source text, so exact source was read from the extracted asar files.",
+    "HD derivation default path confirmed from hdKeyToAccount: m/44'/60'/${accountIndex}'/${changeIndex}/${addressIndex}."
+  ]
+}

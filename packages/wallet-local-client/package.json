@@ -1,0 +1,38 @@
+{
+  "name": "@hd-wallet/wallet-local-client",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "HTTP/SSE client SDK for HD Wallet local-service daemon.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ipc": {
+      "types": "./dist/ipc.d.ts",
+      "import": "./dist/ipc.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && vite build --config vite.config.ts && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hd-wallet/shared": "0.1.0"
+  },
+  "peerDependencies": {
+    "viem": "^2.41.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,191 @@
+:root {
+  color: oklch(0.19 0.018 150);
+  background: oklch(0.975 0.004 150);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: oklch(0.975 0.004 150);
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+.demo-shell {
+  width: min(100% - 32px, 1180px);
+  margin: 0 auto;
+  padding: 56px 0;
+}
+
+.demo-intro {
+  max-width: 700px;
+  margin-bottom: 28px;
+}
+
+.demo-kicker {
+  margin: 0 0 8px;
+  color: oklch(0.4 0.106 150);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.demo-intro h1 {
+  margin: 0;
+  color: oklch(0.19 0.018 150);
+  font-size: 1.75rem;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.demo-intro p {
+  margin: 12px 0 0;
+  color: oklch(0.48 0.024 150);
+  line-height: 1.6;
+  max-width: 70ch;
+}
+
+.demo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.demo-wallet-column {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .demo-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .demo-shell {
+    width: min(100% - 20px, 1180px);
+    padding: 32px 0;
+  }
+}
+
+.connection-panel {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 22px;
+  border: 1px solid var(--hdw-border);
+  border-radius: 14px;
+  background: var(--hdw-bg);
+  padding: 20px;
+}
+
+.connection-panel h2 {
+  margin: 0;
+  color: var(--hdw-ink);
+  font-size: 1.1rem;
+}
+
+.connection-panel p {
+  margin: 8px 0 0;
+  color: var(--hdw-muted);
+  line-height: 1.55;
+}
+
+.connection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.connection-option,
+.connection-field {
+  display: grid;
+  gap: 7px;
+  color: var(--hdw-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.connection-option {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  border: 1px solid var(--hdw-border);
+  border-radius: 10px;
+  background: var(--hdw-surface);
+  color: var(--hdw-ink);
+  padding: 10px 12px;
+}
+
+.connection-field input {
+  min-height: 40px;
+  border: 1px solid var(--hdw-border);
+  border-radius: 10px;
+  background: var(--hdw-bg);
+  color: var(--hdw-ink);
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.connection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.connection-button {
+  min-height: 38px;
+  border: 1px solid var(--hdw-primary);
+  border-radius: 10px;
+  background: var(--hdw-primary);
+  color: var(--hdw-on-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+  padding: 8px 14px;
+}
+
+.connection-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.connection-success {
+  color: var(--hdw-success);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.connection-error {
+  color: var(--hdw-danger);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .connection-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.connection-button.is-secondary {
+  border-color: var(--hdw-border);
+  background: var(--hdw-bg);
+  color: var(--hdw-ink);
+}
+
+.connection-field-wide {
+  grid-column: 1 / -1;
+}
+
+.demo-wallet-connect {
+  margin-top: 22px;
+}

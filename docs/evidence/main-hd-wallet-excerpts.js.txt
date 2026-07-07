@@ -1,0 +1,1280 @@
+// Source: /tmp/barkx_source/out/main/index.js
+// Generated numbered excerpt for reverse_hd_wallet docs
+
+// ===== HDKey + BIP39 account derivation (16148-16582) =====
+16148: class HDKey {
+16149:   get fingerprint() {
+16150:     if (!this.pubHash) {
+16151:       throw new Error("No publicKey set!");
+16152:     }
+16153:     return fromU32(this.pubHash);
+16154:   }
+16155:   get identifier() {
+16156:     return this.pubHash;
+16157:   }
+16158:   get pubKeyHash() {
+16159:     return this.pubHash;
+16160:   }
+16161:   get privateKey() {
+16162:     return this.privKeyBytes || null;
+16163:   }
+16164:   get publicKey() {
+16165:     return this.pubKey || null;
+16166:   }
+16167:   get privateExtendedKey() {
+16168:     const priv = this.privateKey;
+16169:     if (!priv) {
+16170:       throw new Error("No private key");
+16171:     }
+16172:     return base58check.encode(this.serialize(this.versions.private, concatBytes$2(new Uint8Array([0]), priv)));
+16173:   }
+16174:   get publicExtendedKey() {
+16175:     if (!this.pubKey) {
+16176:       throw new Error("No public key");
+16177:     }
+16178:     return base58check.encode(this.serialize(this.versions.public, this.pubKey));
+16179:   }
+16180:   static fromMasterSeed(seed, versions = BITCOIN_VERSIONS) {
+16181:     abytes$1(seed);
+16182:     if (8 * seed.length < 128 || 8 * seed.length > 512) {
+16183:       throw new Error("HDKey: seed length must be between 128 and 512 bits; 256 bits is advised, got " + seed.length);
+16184:     }
+16185:     const I = hmac(sha512, MASTER_SECRET, seed);
+16186:     return new HDKey({
+16187:       versions,
+16188:       chainCode: I.slice(32),
+16189:       privateKey: I.slice(0, 32)
+16190:     });
+16191:   }
+16192:   static fromExtendedKey(base58key, versions = BITCOIN_VERSIONS) {
+16193:     const keyBuffer = base58check.decode(base58key);
+16194:     const keyView = createView(keyBuffer);
+16195:     const version2 = keyView.getUint32(0, false);
+16196:     const opt2 = {
+16197:       versions,
+16198:       depth: keyBuffer[4],
+16199:       parentFingerprint: keyView.getUint32(5, false),
+16200:       index: keyView.getUint32(9, false),
+16201:       chainCode: keyBuffer.slice(13, 45)
+16202:     };
+16203:     const key = keyBuffer.slice(45);
+16204:     const isPriv = key[0] === 0;
+16205:     if (version2 !== versions[isPriv ? "private" : "public"]) {
+16206:       throw new Error("Version mismatch");
+16207:     }
+16208:     if (isPriv) {
+16209:       return new HDKey({ ...opt2, privateKey: key.slice(1) });
+16210:     } else {
+16211:       return new HDKey({ ...opt2, publicKey: key });
+16212:     }
+16213:   }
+16214:   static fromJSON(json) {
+16215:     return HDKey.fromExtendedKey(json.xpriv);
+16216:   }
+16217:   constructor(opt2) {
+16218:     this.depth = 0;
+16219:     this.index = 0;
+16220:     this.chainCode = null;
+16221:     this.parentFingerprint = 0;
+16222:     if (!opt2 || typeof opt2 !== "object") {
+16223:       throw new Error("HDKey.constructor must not be called directly");
+16224:     }
+16225:     this.versions = opt2.versions || BITCOIN_VERSIONS;
+16226:     this.depth = opt2.depth || 0;
+16227:     this.chainCode = opt2.chainCode || null;
+16228:     this.index = opt2.index || 0;
+16229:     this.parentFingerprint = opt2.parentFingerprint || 0;
+16230:     if (!this.depth) {
+16231:       if (this.parentFingerprint || this.index) {
+16232:         throw new Error("HDKey: zero depth with non-zero index/parent fingerprint");
+16233:       }
+16234:     }
+16235:     if (opt2.publicKey && opt2.privateKey) {
+16236:       throw new Error("HDKey: publicKey and privateKey at same time.");
+16237:     }
+16238:     if (opt2.privateKey) {
+16239:       if (!secp256k1.utils.isValidPrivateKey(opt2.privateKey)) {
+16240:         throw new Error("Invalid private key");
+16241:       }
+16242:       this.privKey = typeof opt2.privateKey === "bigint" ? opt2.privateKey : bytesToNumber(opt2.privateKey);
+16243:       this.privKeyBytes = numberToBytes(this.privKey);
+16244:       this.pubKey = secp256k1.getPublicKey(opt2.privateKey, true);
+16245:     } else if (opt2.publicKey) {
+16246:       this.pubKey = Point.fromHex(opt2.publicKey).toRawBytes(true);
+16247:     } else {
+16248:       throw new Error("HDKey: no public or private key provided");
+16249:     }
+16250:     this.pubHash = hash160(this.pubKey);
+16251:   }
+16252:   derive(path) {
+16253:     if (!/^[mM]'?/.test(path)) {
+16254:       throw new Error('Path must start with "m" or "M"');
+16255:     }
+16256:     if (/^[mM]'?$/.test(path)) {
+16257:       return this;
+16258:     }
+16259:     const parts = path.replace(/^[mM]'?\//, "").split("/");
+16260:     let child2 = this;
+16261:     for (const c of parts) {
+16262:       const m = /^(\d+)('?)$/.exec(c);
+16263:       const m1 = m && m[1];
+16264:       if (!m || m.length !== 3 || typeof m1 !== "string")
+16265:         throw new Error("invalid child index: " + c);
+16266:       let idx = +m1;
+16267:       if (!Number.isSafeInteger(idx) || idx >= HARDENED_OFFSET) {
+16268:         throw new Error("Invalid index");
+16269:       }
+16270:       if (m[2] === "'") {
+16271:         idx += HARDENED_OFFSET;
+16272:       }
+16273:       child2 = child2.deriveChild(idx);
+16274:     }
+16275:     return child2;
+16276:   }
+16277:   deriveChild(index2) {
+16278:     if (!this.pubKey || !this.chainCode) {
+16279:       throw new Error("No publicKey or chainCode set");
+16280:     }
+16281:     let data = toU32(index2);
+16282:     if (index2 >= HARDENED_OFFSET) {
+16283:       const priv = this.privateKey;
+16284:       if (!priv) {
+16285:         throw new Error("Could not derive hardened child key");
+16286:       }
+16287:       data = concatBytes$2(new Uint8Array([0]), priv, data);
+16288:     } else {
+16289:       data = concatBytes$2(this.pubKey, data);
+16290:     }
+16291:     const I = hmac(sha512, this.chainCode, data);
+16292:     const childTweak = bytesToNumber(I.slice(0, 32));
+16293:     const chainCode = I.slice(32);
+16294:     if (!secp256k1.utils.isValidPrivateKey(childTweak)) {
+16295:       throw new Error("Tweak bigger than curve order");
+16296:     }
+16297:     const opt2 = {
+16298:       versions: this.versions,
+16299:       chainCode,
+16300:       depth: this.depth + 1,
+16301:       parentFingerprint: this.fingerprint,
+16302:       index: index2
+16303:     };
+16304:     try {
+16305:       if (this.privateKey) {
+16306:         const added = mod(this.privKey + childTweak, secp256k1.CURVE.n);
+16307:         if (!secp256k1.utils.isValidPrivateKey(added)) {
+16308:           throw new Error("The tweak was out of range or the resulted private key is invalid");
+16309:         }
+16310:         opt2.privateKey = added;
+16311:       } else {
+16312:         const added = Point.fromHex(this.pubKey).add(Point.fromPrivateKey(childTweak));
+16313:         if (added.equals(Point.ZERO)) {
+16314:           throw new Error("The tweak was equal to negative P, which made the result key invalid");
+16315:         }
+16316:         opt2.publicKey = added.toRawBytes(true);
+16317:       }
+16318:       return new HDKey(opt2);
+16319:     } catch (err) {
+16320:       return this.deriveChild(index2 + 1);
+16321:     }
+16322:   }
+16323:   sign(hash2) {
+16324:     if (!this.privateKey) {
+16325:       throw new Error("No privateKey set!");
+16326:     }
+16327:     abytes$1(hash2, 32);
+16328:     return secp256k1.sign(hash2, this.privKey).toCompactRawBytes();
+16329:   }
+16330:   verify(hash2, signature) {
+16331:     abytes$1(hash2, 32);
+16332:     abytes$1(signature, 64);
+16333:     if (!this.publicKey) {
+16334:       throw new Error("No publicKey set!");
+16335:     }
+16336:     let sig;
+16337:     try {
+16338:       sig = secp256k1.Signature.fromCompact(signature);
+16339:     } catch (error) {
+16340:       return false;
+16341:     }
+16342:     return secp256k1.verify(sig, hash2, this.publicKey);
+16343:   }
+16344:   wipePrivateData() {
+16345:     this.privKey = void 0;
+16346:     if (this.privKeyBytes) {
+16347:       this.privKeyBytes.fill(0);
+16348:       this.privKeyBytes = void 0;
+16349:     }
+16350:     return this;
+16351:   }
+16352:   toJSON() {
+16353:     return {
+16354:       xpriv: this.privateExtendedKey,
+16355:       xpub: this.publicExtendedKey
+16356:     };
+16357:   }
+16358:   serialize(version2, key) {
+16359:     if (!this.chainCode) {
+16360:       throw new Error("No chainCode set");
+16361:     }
+16362:     abytes$1(key, 33);
+16363:     return concatBytes$2(toU32(version2), new Uint8Array([this.depth]), toU32(this.parentFingerprint), toU32(this.index), this.chainCode, key);
+16364:   }
+16365: }
+16366: function pbkdf2Init(hash2, _password, _salt, _opts) {
+16367:   ahash(hash2);
+16368:   const opts = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
+16369:   const { c, dkLen, asyncTick } = opts;
+16370:   anumber$1(c);
+16371:   anumber$1(dkLen);
+16372:   anumber$1(asyncTick);
+16373:   if (c < 1)
+16374:     throw new Error("iterations (c) should be >= 1");
+16375:   const password = kdfInputToBytes(_password);
+16376:   const salt = kdfInputToBytes(_salt);
+16377:   const DK = new Uint8Array(dkLen);
+16378:   const PRF = hmac.create(hash2, password);
+16379:   const PRFSalt = PRF._cloneInto().update(salt);
+16380:   return { c, dkLen, asyncTick, DK, PRF, PRFSalt };
+16381: }
+16382: function pbkdf2Output(PRF, PRFSalt, DK, prfW, u) {
+16383:   PRF.destroy();
+16384:   PRFSalt.destroy();
+16385:   if (prfW)
+16386:     prfW.destroy();
+16387:   clean(u);
+16388:   return DK;
+16389: }
+16390: function pbkdf2(hash2, password, salt, opts) {
+16391:   const { c, dkLen, DK, PRF, PRFSalt } = pbkdf2Init(hash2, password, salt, opts);
+16392:   let prfW;
+16393:   const arr = new Uint8Array(4);
+16394:   const view = createView(arr);
+16395:   const u = new Uint8Array(PRF.outputLen);
+16396:   for (let ti = 1, pos = 0; pos < dkLen; ti++, pos += PRF.outputLen) {
+16397:     const Ti = DK.subarray(pos, pos + PRF.outputLen);
+16398:     view.setInt32(0, ti, false);
+16399:     (prfW = PRFSalt._cloneInto(prfW)).update(arr).digestInto(u);
+16400:     Ti.set(u.subarray(0, Ti.length));
+16401:     for (let ui = 1; ui < c; ui++) {
+16402:       PRF._cloneInto(prfW).update(u).digestInto(u);
+16403:       for (let i = 0; i < Ti.length; i++)
+16404:         Ti[i] ^= u[i];
+16405:     }
+16406:   }
+16407:   return pbkdf2Output(PRF, PRFSalt, DK, prfW, u);
+16408: }
+16409: const isJapanese = (wordlist2) => wordlist2[0] === "あいこくしん";
+16410: function nfkd(str) {
+16411:   if (typeof str !== "string")
+16412:     throw new TypeError("invalid mnemonic type: " + typeof str);
+16413:   return str.normalize("NFKD");
+16414: }
+16415: function normalize(str) {
+16416:   const norm2 = nfkd(str);
+16417:   const words = norm2.split(" ");
+16418:   if (![12, 15, 18, 21, 24].includes(words.length))
+16419:     throw new Error("Invalid mnemonic");
+16420:   return { nfkd: norm2, words };
+16421: }
+16422: function aentropy(ent) {
+16423:   abytes$1(ent, 16, 20, 24, 28, 32);
+16424: }
+16425: function generateMnemonic$1(wordlist2, strength = 128) {
+16426:   anumber$1(strength);
+16427:   if (strength % 32 !== 0 || strength > 256)
+16428:     throw new TypeError("Invalid entropy");
+16429:   return entropyToMnemonic(randomBytes(strength / 8), wordlist2);
+16430: }
+16431: const calcChecksum = (entropy) => {
+16432:   const bitsLeft = 8 - entropy.length / 4;
+16433:   return new Uint8Array([sha256$2(entropy)[0] >> bitsLeft << bitsLeft]);
+16434: };
+16435: function getCoder(wordlist2) {
+16436:   if (!Array.isArray(wordlist2) || wordlist2.length !== 2048 || typeof wordlist2[0] !== "string")
+16437:     throw new Error("Wordlist: expected array of 2048 strings");
+16438:   wordlist2.forEach((i) => {
+16439:     if (typeof i !== "string")
+16440:       throw new Error("wordlist: non-string element: " + i);
+16441:   });
+16442:   return utils.chain(utils.checksum(1, calcChecksum), utils.radix2(11, true), utils.alphabet(wordlist2));
+16443: }
+16444: function entropyToMnemonic(entropy, wordlist2) {
+16445:   aentropy(entropy);
+16446:   const words = getCoder(wordlist2).encode(entropy);
+16447:   return words.join(isJapanese(wordlist2) ? "　" : " ");
+16448: }
+16449: const psalt = (passphrase) => nfkd("mnemonic" + passphrase);
+16450: function mnemonicToSeedSync(mnemonic, passphrase = "") {
+16451:   return pbkdf2(sha512, normalize(mnemonic).nfkd, psalt(passphrase), { c: 2048, dkLen: 64 });
+16452: }
+16453: function generateMnemonic(wordlist2, strength) {
+16454:   return generateMnemonic$1(wordlist2, strength);
+16455: }
+16456: function toAccount(source) {
+16457:   if (typeof source === "string") {
+16458:     if (!isAddress(source, { strict: false }))
+16459:       throw new InvalidAddressError$1({ address: source });
+16460:     return {
+16461:       address: source,
+16462:       type: "json-rpc"
+16463:     };
+16464:   }
+16465:   if (!isAddress(source.address, { strict: false }))
+16466:     throw new InvalidAddressError$1({ address: source.address });
+16467:   return {
+16468:     address: source.address,
+16469:     nonceManager: source.nonceManager,
+16470:     sign: source.sign,
+16471:     signAuthorization: source.signAuthorization,
+16472:     signMessage: source.signMessage,
+16473:     signTransaction: source.signTransaction,
+16474:     signTypedData: source.signTypedData,
+16475:     source: "custom",
+16476:     type: "local"
+16477:   };
+16478: }
+16479: let extraEntropy = false;
+16480: async function sign({ hash: hash2, privateKey, to = "object" }) {
+16481:   const { r, s, recovery } = secp256k1.sign(hash2.slice(2), privateKey.slice(2), {
+16482:     lowS: true,
+16483:     extraEntropy: isHex(extraEntropy, { strict: false }) ? hexToBytes$2(extraEntropy) : extraEntropy
+16484:   });
+16485:   const signature = {
+16486:     r: numberToHex(r, { size: 32 }),
+16487:     s: numberToHex(s, { size: 32 }),
+16488:     v: recovery ? 28n : 27n,
+16489:     yParity: recovery
+16490:   };
+16491:   return (() => {
+16492:     if (to === "bytes" || to === "hex")
+16493:       return serializeSignature({ ...signature, to });
+16494:     return signature;
+16495:   })();
+16496: }
+16497: async function signAuthorization(parameters) {
+16498:   const { chainId, nonce, privateKey, to = "object" } = parameters;
+16499:   const address = parameters.contractAddress ?? parameters.address;
+16500:   const signature = await sign({
+16501:     hash: hashAuthorization({ address, chainId, nonce }),
+16502:     privateKey,
+16503:     to
+16504:   });
+16505:   if (to === "object")
+16506:     return {
+16507:       address,
+16508:       chainId,
+16509:       nonce,
+16510:       ...signature
+16511:     };
+16512:   return signature;
+16513: }
+16514: async function signMessage({ message, privateKey }) {
+16515:   return await sign({ hash: hashMessage(message), privateKey, to: "hex" });
+16516: }
+16517: async function signTransaction(parameters) {
+16518:   const { privateKey, transaction, serializer = serializeTransaction } = parameters;
+16519:   const signableTransaction = (() => {
+16520:     if (transaction.type === "eip4844")
+16521:       return {
+16522:         ...transaction,
+16523:         sidecars: false
+16524:       };
+16525:     return transaction;
+16526:   })();
+16527:   const signature = await sign({
+16528:     hash: keccak256$1(await serializer(signableTransaction)),
+16529:     privateKey
+16530:   });
+16531:   return await serializer(transaction, signature);
+16532: }
+16533: async function signTypedData(parameters) {
+16534:   const { privateKey, ...typedData } = parameters;
+16535:   return await sign({
+16536:     hash: hashTypedData(typedData),
+16537:     privateKey,
+16538:     to: "hex"
+16539:   });
+16540: }
+16541: function privateKeyToAccount(privateKey, options = {}) {
+16542:   const { nonceManager } = options;
+16543:   const publicKey = toHex(secp256k1.getPublicKey(privateKey.slice(2), false));
+16544:   const address = publicKeyToAddress(publicKey);
+16545:   const account = toAccount({
+16546:     address,
+16547:     nonceManager,
+16548:     async sign({ hash: hash2 }) {
+16549:       return sign({ hash: hash2, privateKey, to: "hex" });
+16550:     },
+16551:     async signAuthorization(authorization) {
+16552:       return signAuthorization({ ...authorization, privateKey });
+16553:     },
+16554:     async signMessage({ message }) {
+16555:       return signMessage({ message, privateKey });
+16556:     },
+16557:     async signTransaction(transaction, { serializer } = {}) {
+16558:       return signTransaction({ privateKey, transaction, serializer });
+16559:     },
+16560:     async signTypedData(typedData) {
+16561:       return signTypedData({ ...typedData, privateKey });
+16562:     }
+16563:   });
+16564:   return {
+16565:     ...account,
+16566:     publicKey,
+16567:     source: "privateKey"
+16568:   };
+16569: }
+16570: function hdKeyToAccount(hdKey_, { accountIndex = 0, addressIndex = 0, changeIndex = 0, path, ...options } = {}) {
+16571:   const hdKey = hdKey_.derive(path || `m/44'/60'/${accountIndex}'/${changeIndex}/${addressIndex}`);
+16572:   const account = privateKeyToAccount(toHex(hdKey.privateKey), options);
+16573:   return {
+16574:     ...account,
+16575:     getHdKey: () => hdKey,
+16576:     source: "hd"
+16577:   };
+16578: }
+16579: function mnemonicToAccount(mnemonic, { passphrase, ...hdKeyOpts } = {}) {
+16580:   const seed = mnemonicToSeedSync(mnemonic, passphrase);
+16581:   return hdKeyToAccount(HDKey.fromMasterSeed(seed), hdKeyOpts);
+16582: }
+
+// ===== deriveKey/enc/dec + WalletVault (19203-19601) =====
+19203: const VERIFIER_PLAINTEXT = "barkx-wallet-ok";
+19204: const SCRYPT_N = 131072;
+19205: function deriveKey(password, salt, N = SCRYPT_N) {
+19206:   return nc.scryptSync(password, salt, 32, { N, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
+19207: }
+19208: function enc(key, plaintext) {
+19209:   const iv = nc.randomBytes(12);
+19210:   const cipher = nc.createCipheriv("aes-256-gcm", key, iv);
+19211:   const ct = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+19212:   return { iv: iv.toString("hex"), ct: ct.toString("hex"), tag: cipher.getAuthTag().toString("hex") };
+19213: }
+19214: function dec(key, blob) {
+19215:   const decipher = nc.createDecipheriv("aes-256-gcm", key, Buffer.from(blob.iv, "hex"));
+19216:   decipher.setAuthTag(Buffer.from(blob.tag, "hex"));
+19217:   return Buffer.concat([decipher.update(Buffer.from(blob.ct, "hex")), decipher.final()]).toString("utf8");
+19218: }
+19219: class WalletVault {
+19220:   storagePath;
+19221:   file = null;
+19222:   dkey = null;
+19223:   // derived key, in memory while unlocked
+19224:   pkey = null;
+19225:   // profile-encryption key (SPEC-C), in memory while unlocked
+19226:   mnemonic = null;
+19227:   // HD master seed, in memory while unlocked
+19228:   signers = /* @__PURE__ */ new Map();
+19229:   // address → account (hd or imported)
+19230:   _setupInProgress = false;
+19231:   // §3.3 reentrancy guard for setup/import
+19232:   _public;
+19233:   // ALWAYS the Agent chain (agent path + eligibility)
+19234:   // Human-selected chain (multi-chain §8.11.5). The Agent path NEVER reads these —
+19235:   // it stays pinned to _public / the Agent chain. Defaults to the Agent chain so a
+19236:   // single-chain build behaves identically.
+19237:   _humanChain = AGENT_CHAIN;
+19238:   _humanRpc;
+19239:   _humanPublic;
+19240:   constructor(storagePath) {
+19241:     this.storagePath = storagePath;
+19242:     this._public = createPublicClient({ chain: viemChainFor(AGENT_CHAIN), transport: http(getRpc()) });
+19243:     this._humanRpc = getRpc();
+19244:     this._humanPublic = createPublicClient({ chain: viemChainFor(AGENT_CHAIN), transport: http(getRpc()) });
+19245:   }
+19246:   /** Rebuild the Agent-chain public client after the Agent effective RPC changes
+19247:    *  (Demo V2 §自定义 RPC). If the human is currently on the Agent chain, its client
+19248:    *  follows (they share the Agent chain's effective RPC). */
+19249:   applyRpc() {
+19250:     this._public = createPublicClient({ chain: viemChainFor(AGENT_CHAIN), transport: http(getRpc()) });
+19251:     if (this._humanChain.chainId === AGENT_CHAIN.chainId) {
+19252:       this._humanRpc = getRpc();
+19253:       this._humanPublic = createPublicClient({ chain: viemChainFor(AGENT_CHAIN), transport: http(getRpc()) });
+19254:     }
+19255:   }
+19256:   // ── Human-selected chain (multi-chain §8.11.5) ──────────────────────────────
+19257:   get humanChain() {
+19258:     return this._humanChain;
+19259:   }
+19260:   get humanPublicClient() {
+19261:     return this._humanPublic;
+19262:   }
+19263:   /** Point the human wallet at a chain + its effective RPC. Agent path is untouched. */
+19264:   setHumanChain(chain2, rpc) {
+19265:     this._humanChain = chain2;
+19266:     this._humanRpc = rpc;
+19267:     this._humanPublic = createPublicClient({ chain: viemChainFor(chain2), transport: http(rpc) });
+19268:   }
+19269:   /** Wallet client on the human-selected chain (Wallet Send + dApp path). */
+19270:   humanWalletClientFor(address) {
+19271:     return createWalletClient({ account: this.signerFor(address), chain: viemChainFor(this._humanChain), transport: http(this._humanRpc) });
+19272:   }
+19273:   // --- lifecycle ---
+19274:   isInitialized() {
+19275:     return node_fs.existsSync(this.storagePath);
+19276:   }
+19277:   get isUnlocked() {
+19278:     return this.dkey !== null && this.file !== null;
+19279:   }
+19280:   /** SPEC §5: until the user passes the mnemonic backup quiz, the app stays gated. */
+19281:   get isBackedUp() {
+19282:     return this.file?.hdBackedUp ?? false;
+19283:   }
+19284:   /**
+19285:    * First run: set the password, generate the HD master seed, derive the first HD
+19286:    * address (index 0). Returns the mnemonic plaintext ONCE for the backup gate —
+19287:    * it is never retrievable again (SPEC §4). `hdBackedUp` stays false until the
+19288:    * GUI confirms the backup quiz via confirmBackup().
+19289:    */
+19290:   setup(password) {
+19291:     if (this.isInitialized() || this._setupInProgress)
+19292:       throw new Error("vault already initialized");
+19293:     this._setupInProgress = true;
+19294:     try {
+19295:       const salt = nc.randomBytes(16);
+19296:       const profileSalt = nc.randomBytes(16);
+19297:       const dkey = deriveKey(password, salt);
+19298:       const mnemonic = generateMnemonic(wordlist);
+19299:       this.file = {
+19300:         version: 2,
+19301:         salt: salt.toString("hex"),
+19302:         verifier: enc(dkey, VERIFIER_PLAINTEXT),
+19303:         mnemonic: enc(dkey, mnemonic),
+19304:         nextHdIndex: 0,
+19305:         hdBackedUp: false,
+19306:         accounts: [],
+19307:         selected: null,
+19308:         scryptN: SCRYPT_N,
+19309:         profileSalt: profileSalt.toString("hex")
+19310:       };
+19311:       this.dkey = dkey;
+19312:       this.pkey = deriveKey(password, profileSalt);
+19313:       this.mnemonic = mnemonic;
+19314:       const account = this.createAccount();
+19315:       return { mnemonic, account };
+19316:     } finally {
+19317:       this._setupInProgress = false;
+19318:     }
+19319:   }
+19320:   /**
+19321:    * First run via IMPORT (Bark Wallet SPEC §2.2): the user supplies an existing
+19322:    * BIP39 recovery phrase (cross-device migration). Validate it, set the password,
+19323:    * derive index 0 from the imported seed. No backup gate — they already hold the
+19324:    * phrase — so hdBackedUp is true. Throws 'INVALID_MNEMONIC' on a bad phrase.
+19325:    */
+19326:   setupFromMnemonic(password, mnemonic) {
+19327:     if (this.isInitialized() || this._setupInProgress)
+19328:       throw new Error("vault already initialized");
+19329:     this._setupInProgress = true;
+19330:     try {
+19331:       const phrase = mnemonic.trim().toLowerCase().replace(/\s+/g, " ");
+19332:       try {
+19333:         mnemonicToAccount(phrase, { addressIndex: 0 });
+19334:       } catch {
+19335:         throw new Error("INVALID_MNEMONIC");
+19336:       }
+19337:       const salt = nc.randomBytes(16);
+19338:       const profileSalt = nc.randomBytes(16);
+19339:       const dkey = deriveKey(password, salt);
+19340:       this.file = {
+19341:         version: 2,
+19342:         salt: salt.toString("hex"),
+19343:         verifier: enc(dkey, VERIFIER_PLAINTEXT),
+19344:         mnemonic: enc(dkey, phrase),
+19345:         nextHdIndex: 0,
+19346:         hdBackedUp: true,
+19347:         // imported — the user already has the phrase backed up
+19348:         accounts: [],
+19349:         selected: null,
+19350:         scryptN: SCRYPT_N,
+19351:         profileSalt: profileSalt.toString("hex")
+19352:       };
+19353:       this.dkey = dkey;
+19354:       this.pkey = deriveKey(password, profileSalt);
+19355:       this.mnemonic = phrase;
+19356:       const account = this.createAccount();
+19357:       return { account };
+19358:     } finally {
+19359:       this._setupInProgress = false;
+19360:     }
+19361:   }
+19362:   /** Mark the one-time mnemonic backup as confirmed (SPEC §5 quiz passed). */
+19363:   confirmBackup() {
+19364:     const { file } = this.requireUnlocked();
+19365:     file.hdBackedUp = true;
+19366:     this.persist();
+19367:   }
+19368:   /**
+19369:    * Return the mnemonic for the backup gate — ONLY while the backup is still
+19370:    * un-confirmed (SPEC §5: "中途退出/未确认，下次仍停在备份门"). Once confirmBackup()
+19371:    * has run, the mnemonic is never retrievable again (throws ALREADY_BACKED_UP).
+19372:    */
+19373:   peekMnemonicForBackup() {
+19374:     const { file } = this.requireUnlocked();
+19375:     if (file.hdBackedUp)
+19376:       throw new Error("ALREADY_BACKED_UP");
+19377:     if (!this.mnemonic)
+19378:       throw new Error("NO_HD_SEED");
+19379:     return this.mnemonic;
+19380:   }
+19381:   /**
+19382:    * Normal login: decrypt with the password. Throws 'BAD_PASSWORD' on mismatch,
+19383:    * 'UNSUPPORTED_VAULT' on any non-Demo-V4 format. No migration / re-key: V4 only
+19384:    * ever sees vaults it created (fresh userData dir), so older formats are rejected.
+19385:    */
+19386:   unlock(password) {
+19387:     if (!this.isInitialized())
+19388:       throw new Error("vault not initialized");
+19389:     const file = JSON.parse(node_fs.readFileSync(this.storagePath, "utf8"));
+19390:     if (file.version !== 2 || !file.scryptN || !file.profileSalt)
+19391:       throw new Error("UNSUPPORTED_VAULT");
+19392:     const dkey = deriveKey(password, Buffer.from(file.salt, "hex"), file.scryptN);
+19393:     try {
+19394:       if (dec(dkey, file.verifier) !== VERIFIER_PLAINTEXT)
+19395:         throw new Error("BAD_PASSWORD");
+19396:     } catch {
+19397:       throw new Error("BAD_PASSWORD");
+19398:     }
+19399:     this.file = file;
+19400:     this.dkey = dkey;
+19401:     this.mnemonic = file.mnemonic ? dec(dkey, file.mnemonic) : null;
+19402:     this.pkey = deriveKey(password, Buffer.from(file.profileSalt, "hex"));
+19403:     this.signers.clear();
+19404:     for (const a of file.accounts)
+19405:       this.signers.set(a.address.toLowerCase(), this.buildSigner(a, dkey));
+19406:   }
+19407:   // --- profile encryption (SPEC-C). The separate profile key protects non-wallet
+19408:   // profile data (settings, RPC, sessions, memory, …). Only usable while unlocked. ---
+19409:   /** Encrypt a UTF-8 string for profile storage. Throws LOCKED if not unlocked. */
+19410:   profileEncrypt(plaintext) {
+19411:     if (!this.pkey)
+19412:       throw new Error("LOCKED");
+19413:     return enc(this.pkey, plaintext);
+19414:   }
+19415:   /** Decrypt a profile EncBlob back to its UTF-8 string. Throws LOCKED if not unlocked. */
+19416:   profileDecrypt(blob) {
+19417:     if (!this.pkey)
+19418:       throw new Error("LOCKED");
+19419:     return dec(this.pkey, blob);
+19420:   }
+19421:   /** Rebuild an in-memory signer for an account: hd derives, imported decrypts. */
+19422:   buildSigner(a, dkey) {
+19423:     if (a.type === "hd") {
+19424:       if (!this.mnemonic)
+19425:         throw new Error("NO_HD_SEED");
+19426:       return mnemonicToAccount(this.mnemonic, { addressIndex: a.hdIndex });
+19427:     }
+19428:     return privateKeyToAccount(dec(dkey, a.key));
+19429:   }
+19430:   lock() {
+19431:     this.dkey = null;
+19432:     this.pkey = null;
+19433:     this.file = null;
+19434:     this.mnemonic = null;
+19435:     this.signers.clear();
+19436:   }
+19437:   // --- accounts ---
+19438:   requireUnlocked() {
+19439:     if (!this.file || !this.dkey)
+19440:       throw new Error("LOCKED");
+19441:     return { file: this.file, dkey: this.dkey };
+19442:   }
+19443:   finishAdd(stored, signer2) {
+19444:     const { file } = this.requireUnlocked();
+19445:     file.accounts.push(stored);
+19446:     this.signers.set(stored.address.toLowerCase(), signer2);
+19447:     file.selected = stored.address;
+19448:     this.persist();
+19449:     return { name: stored.name, address: stored.address, type: stored.type };
+19450:   }
+19451:   /** Create the next HD address by deriving from the mnemonic (SPEC §4). */
+19452:   createAccount() {
+19453:     const { file } = this.requireUnlocked();
+19454:     if (!this.mnemonic)
+19455:       throw new Error("NO_HD_SEED");
+19456:     const hdIndex = file.nextHdIndex;
+19457:     const signer2 = mnemonicToAccount(this.mnemonic, { addressIndex: hdIndex });
+19458:     if (file.accounts.some((a) => a.address.toLowerCase() === signer2.address.toLowerCase())) {
+19459:       throw new Error("ACCOUNT_EXISTS");
+19460:     }
+19461:     const name = `Account ${file.accounts.length + 1}`;
+19462:     file.nextHdIndex = hdIndex + 1;
+19463:     return this.finishAdd({ name, address: signer2.address, type: "hd", hdIndex }, signer2);
+19464:   }
+19465:   importPrivateKey(pk) {
+19466:     const { file, dkey } = this.requireUnlocked();
+19467:     const norm2 = pk.startsWith("0x") ? pk : `0x${pk}`;
+19468:     if (!/^0x[0-9a-fA-F]{64}$/.test(norm2))
+19469:       throw new Error("INVALID_PRIVATE_KEY");
+19470:     const signer2 = privateKeyToAccount(norm2);
+19471:     if (file.accounts.some((a) => a.address.toLowerCase() === signer2.address.toLowerCase())) {
+19472:       throw new Error("ACCOUNT_EXISTS");
+19473:     }
+19474:     const name = `Account ${file.accounts.length + 1}`;
+19475:     return this.finishAdd({ name, address: signer2.address, type: "imported", key: enc(dkey, norm2) }, signer2);
+19476:   }
+19477:   /**
+19478:    * Remove an account (SPEC §4). Only `imported` accounts can be removed — an `hd`
+19479:    * address belongs to the master seed's derivation sequence and removing it would
+19480:    * leave a hole / break the single source of truth (throws CANNOT_REMOVE_HD).
+19481:    * Gated on a FRESH password check (like exportPrivateKey): removing an imported
+19482:    * account drops its only stored copy of the key, so re-prove the password first.
+19483:    */
+19484:   removeAccount(address, password) {
+19485:     const { file } = this.requireUnlocked();
+19486:     const dkey = deriveKey(password, Buffer.from(file.salt, "hex"), file.scryptN ?? SCRYPT_N);
+19487:     try {
+19488:       if (dec(dkey, file.verifier) !== VERIFIER_PLAINTEXT)
+19489:         throw new Error("BAD_PASSWORD");
+19490:     } catch {
+19491:       throw new Error("BAD_PASSWORD");
+19492:     }
+19493:     const idx = file.accounts.findIndex((a) => a.address.toLowerCase() === address.toLowerCase());
+19494:     if (idx < 0)
+19495:       throw new Error("NO_SUCH_ACCOUNT");
+19496:     if (file.accounts[idx].type === "hd")
+19497:       throw new Error("CANNOT_REMOVE_HD");
+19498:     const [removed] = file.accounts.splice(idx, 1);
+19499:     this.signers.delete(removed.address.toLowerCase());
+19500:     if (file.selected?.toLowerCase() === removed.address.toLowerCase()) {
+19501:       file.selected = file.accounts[0]?.address ?? null;
+19502:     }
+19503:     this.persist();
+19504:   }
+19505:   listAccounts() {
+19506:     const { file } = this.requireUnlocked();
+19507:     return file.accounts.map((a) => ({ name: a.name, address: a.address, type: a.type }));
+19508:   }
+19509:   select(address) {
+19510:     const { file } = this.requireUnlocked();
+19511:     const found = file.accounts.find((a) => a.address.toLowerCase() === address.toLowerCase());
+19512:     if (!found)
+19513:       throw new Error("NO_SUCH_ACCOUNT");
+19514:     file.selected = found.address;
+19515:     this.persist();
+19516:   }
+19517:   /** Rename an account (proposal §钱包地址命名). Only the display name changes. */
+19518:   rename(address, name) {
+19519:     const { file } = this.requireUnlocked();
+19520:     const a = file.accounts.find((x) => x.address.toLowerCase() === address.toLowerCase());
+19521:     if (!a)
+19522:       throw new Error("NO_SUCH_ACCOUNT");
+19523:     const n = name.trim();
+19524:     if (!n)
+19525:       throw new Error("EMPTY_NAME");
+19526:     a.name = n.slice(0, 40);
+19527:     this.persist();
+19528:   }
+19529:   /**
+19530:    * Export a plaintext private key (proposal §钱包导出). This is the ONLY method
+19531:    * that returns a decrypted key to the caller — gate it on a FRESH password check
+19532:    * (not just the in-memory unlocked state) so a left-open unlocked app can't leak
+19533:    * keys without re-proving the password. For `hd` accounts the key is derived live
+19534:    * from the mnemonic at the stored index; for `imported` it is decrypted. Caller
+19535:    * (IPC) returns it to the renderer for on-screen display only; it must never be
+19536:    * logged or enter any transcript.
+19537:    */
+19538:   exportPrivateKey(address, password) {
+19539:     const { file } = this.requireUnlocked();
+19540:     const dkey = deriveKey(password, Buffer.from(file.salt, "hex"), file.scryptN ?? SCRYPT_N);
+19541:     try {
+19542:       if (dec(dkey, file.verifier) !== VERIFIER_PLAINTEXT)
+19543:         throw new Error("BAD_PASSWORD");
+19544:     } catch {
+19545:       throw new Error("BAD_PASSWORD");
+19546:     }
+19547:     const a = file.accounts.find((x) => x.address.toLowerCase() === address.toLowerCase());
+19548:     if (!a)
+19549:       throw new Error("NO_SUCH_ACCOUNT");
+19550:     if (a.type === "hd") {
+19551:       const mnemonic = file.mnemonic ? dec(dkey, file.mnemonic) : null;
+19552:       if (!mnemonic)
+19553:         throw new Error("NO_HD_SEED");
+19554:       const hd = mnemonicToAccount(mnemonic, { addressIndex: a.hdIndex });
+19555:       const pk = hd.getHdKey().privateKey;
+19556:       if (!pk)
+19557:         throw new Error("NO_PRIVATE_KEY");
+19558:       return toHex(pk);
+19559:     }
+19560:     return dec(dkey, a.key);
+19561:   }
+19562:   selectedAddress() {
+19563:     const { file } = this.requireUnlocked();
+19564:     if (!file.selected)
+19565:       throw new Error("NO_SELECTED_ACCOUNT");
+19566:     return file.selected;
+19567:   }
+19568:   selected() {
+19569:     const addr = this.selectedAddress();
+19570:     const a = this.file.accounts.find((x) => x.address.toLowerCase() === addr.toLowerCase());
+19571:     return { name: a.name, address: a.address, type: a.type };
+19572:   }
+19573:   // --- signing access (internal: used by send + endpoint) ---
+19574:   signerFor(address) {
+19575:     let key;
+19576:     try {
+19577:       key = getAddress(address).toLowerCase();
+19578:     } catch {
+19579:       throw new Error("BAD_ADDRESS");
+19580:     }
+19581:     const s = this.signers.get(key);
+19582:     if (!s)
+19583:       throw new Error("LOCKED");
+19584:     return s;
+19585:   }
+19586:   selectedSigner() {
+19587:     return this.signerFor(this.selectedAddress());
+19588:   }
+19589:   walletClientFor(address) {
+19590:     return createWalletClient({ account: this.signerFor(address), chain: viemChainFor(AGENT_CHAIN), transport: http(getRpc()) });
+19591:   }
+19592:   get publicClient() {
+19593:     return this._public;
+19594:   }
+19595:   persist() {
+19596:     if (!this.file)
+19597:       throw new Error("LOCKED");
+19598:     node_fs.mkdirSync(node_path.dirname(this.storagePath), { recursive: true });
+19599:     node_fs.writeFileSync(this.storagePath, JSON.stringify(this.file, null, 2));
+19600:   }
+19601: }
+
+// ===== Wallet send signing (19675-19737) =====
+19675: async function signThenBroadcast(vault2, from2, request) {
+19676:   const client = vault2.humanWalletClientFor(from2);
+19677:   const account = vault2.signerFor(from2);
+19678:   const chain2 = viemChainFor(vault2.humanChain);
+19679:   const prepared = await client.prepareTransactionRequest({ account, chain: chain2, ...request });
+19680:   const serialized = await account.signTransaction(prepared);
+19681:   const hash2 = keccak256$1(serialized);
+19682:   try {
+19683:     await client.sendRawTransaction({ serializedTransaction: serialized });
+19684:     return { hash: hash2 };
+19685:   } catch (e) {
+19686:     return { hash: hash2, broadcastError: e };
+19687:   }
+19688: }
+19689: async function estimateGas(vault2, from2, token, to, amountHuman) {
+19690:   const value = parseUnits(amountHuman, token.decimals);
+19691:   const gas = await vault2.humanPublicClient.estimateContractGas({
+19692:     address: token.address,
+19693:     abi: erc20Abi,
+19694:     functionName: "transfer",
+19695:     args: [to, value],
+19696:     account: from2
+19697:   });
+19698:   const gasPrice = await vault2.humanPublicClient.getGasPrice();
+19699:   return { gas, gasPrice, value };
+19700: }
+19701: async function estimateErc20Transfer(vault2, from2, token, to, amountHuman) {
+19702:   const { gas, gasPrice } = await estimateGas(vault2, from2, token, to, amountHuman);
+19703:   const feeWei = gas * gasPrice;
+19704:   return { gasWei: gas.toString(), feeWei: feeWei.toString(), feeEth: formatUnits(feeWei, 18) };
+19705: }
+19706: async function sendErc20(vault2, from2, token, to, amountHuman) {
+19707:   const { value } = await estimateGas(vault2, from2, token, to, amountHuman);
+19708:   const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, value] });
+19709:   return signThenBroadcast(vault2, from2, { to: token.address, data });
+19710: }
+19711: const NATIVE_GAS_FLOOR = 21000n;
+19712: async function feePerGas(pub) {
+19713:   try {
+19714:     const f = await pub.estimateFeesPerGas();
+19715:     return f.maxFeePerGas ?? await pub.getGasPrice();
+19716:   } catch {
+19717:     return pub.getGasPrice();
+19718:   }
+19719: }
+19720: async function nativeSendGas(pub, from2, to) {
+19721:   try {
+19722:     const g = await pub.estimateGas({ account: from2, to, value: 0n });
+19723:     return g > NATIVE_GAS_FLOOR ? g * 5n / 4n : NATIVE_GAS_FLOOR;
+19724:   } catch {
+19725:     return NATIVE_GAS_FLOOR;
+19726:   }
+19727: }
+19728: async function estimateNativeTransfer(vault2, from2, to, _amountHuman) {
+19729:   const pub = vault2.humanPublicClient;
+19730:   const [gas, fpg] = await Promise.all([nativeSendGas(pub, from2, to), feePerGas(pub)]);
+19731:   const feeWei = gas * fpg;
+19732:   return { gasWei: gas.toString(), feeWei: feeWei.toString(), feeEth: formatUnits(feeWei, 18) };
+19733: }
+19734: async function sendNative(vault2, from2, to, amountHuman) {
+19735:   const value = parseUnits(amountHuman, 18);
+19736:   const gas = await nativeSendGas(vault2.humanPublicClient, from2, to);
+19737:   return signThenBroadcast(vault2, from2, { to, value, gas });
+
+// ===== Signer handler + local Agent signer (21650-21852) =====
+21650: function makeSignerHandler(vault2, approver, opts) {
+21651:   const now = opts.now ?? (() => Date.now());
+21652:   const account = () => vault2.selectedAddress();
+21653:   const resolveFrom = (declared) => {
+21654:     if (declared) {
+21655:       try {
+21656:         vault2.signerFor(declared);
+21657:         return declared;
+21658:       } catch {
+21659:       }
+21660:     }
+21661:     return account();
+21662:   };
+21663:   let busy = false;
+21664:   async function gate(panel, sessionId, forcePrompt = false) {
+21665:     panel.source = opts.source;
+21666:     if (!forcePrompt && opts.useGrants && grants.isGranted(now(), sessionId))
+21667:       return;
+21668:     const res = await withTimeout(approver.approve(panel), APPROVAL_TIMEOUT_MS);
+21669:     if (!res.approved)
+21670:       throw new SignerError("USER_REJECTED", "user rejected the request");
+21671:     if (!forcePrompt && opts.useGrants && res.grantScope)
+21672:       grants.record(res.grantScope, now(), sessionId);
+21673:   }
+21674:   async function handleGated(req) {
+21675:     if (busy)
+21676:       throw new SignerError("BUSY", "another signature is already in flight");
+21677:     busy = true;
+21678:     try {
+21679:       if (req.method === "eth_sendTransaction") {
+21680:         const tx = req.params?.[0] ?? {};
+21681:         const isDapp = opts.source === "dapp";
+21682:         const isNative = !tx.data || tx.data === "0x";
+21683:         if (!isNative && !isDapp && !isAllowed(tx.to))
+21684:           throw new SignerError("NOT_WHITELISTED", `refusing to sign: ${tx.to} not in whitelist`);
+21685:         const from2 = resolveFrom(tx.from);
+21686:         const pub = isDapp ? vault2.humanPublicClient : vault2.publicClient;
+21687:         const chainObj = isDapp ? viemChainFor(vault2.humanChain) : viemChainFor(AGENT_CHAIN);
+21688:         const panel = decodeTransaction(tx.to, tx.data, from2, req.intentHint, tx.value ? BigInt(tx.value) : void 0);
+21689:         if (isDapp)
+21690:           panel.network = vault2.humanChain.name;
+21691:         const forcePrompt = isNative || requiresManualApproval(panel.method);
+21692:         panel.manualApproval = forcePrompt;
+21693:         let feeWei = 0n;
+21694:         try {
+21695:           const gas = tx.gas ? BigInt(tx.gas) : await pub.estimateGas({
+21696:             account: from2,
+21697:             to: tx.to,
+21698:             data: tx.data ?? "0x",
+21699:             value: tx.value ? BigInt(tx.value) : void 0
+21700:           });
+21701:           const gasPrice = await pub.getGasPrice();
+21702:           feeWei = gas * gasPrice;
+21703:           panel.gasFeeEth = formatUnits(feeWei, 18);
+21704:         } catch {
+21705:         }
+21706:         try {
+21707:           const bal = await pub.getBalance({ address: from2 });
+21708:           panel.ethBalance = formatUnits(bal, 18);
+21709:           const needWei = feeWei + (tx.value ? BigInt(tx.value) : 0n);
+21710:           if (needWei > 0n && bal < needWei)
+21711:             panel.insufficientGas = true;
+21712:         } catch {
+21713:         }
+21714:         await gate(panel, req.sessionId, forcePrompt);
+21715:         if (panel.insufficientGas) {
+21716:           throw new SignerError("INTERNAL", `insufficient ETH for gas (balance ${panel.ethBalance} ETH)`);
+21717:         }
+21718:         const txReq = {
+21719:           account: vault2.signerFor(from2),
+21720:           chain: chainObj,
+21721:           to: tx.to,
+21722:           data: tx.data ?? "0x",
+21723:           value: tx.value ? BigInt(tx.value) : void 0,
+21724:           gas: tx.gas ? BigInt(tx.gas) : void 0
+21725:         };
+21726:         let txHash;
+21727:         try {
+21728:           txHash = await (isDapp ? vault2.humanWalletClientFor(from2) : vault2.walletClientFor(from2)).sendTransaction(txReq);
+21729:         } catch (e) {
+21730:           if (opts.source === "agent" && getRpc() !== PUBLIC_RPC && isNetErr(e)) {
+21731:             const pubWc = createWalletClient({ account: vault2.signerFor(from2), chain: viemChainFor(AGENT_CHAIN), transport: http(PUBLIC_RPC) });
+21732:             txHash = await pubWc.sendTransaction(txReq);
+21733:           } else
+21734:             throw e;
+21735:         }
+21736:         opts.onTx?.({ from: from2, method: panel.method, txHash });
+21737:         return txHash;
+21738:       }
+21739:       if (req.method === "personal_sign") {
+21740:         const raw = String(req.params?.[0] ?? "");
+21741:         const from2 = resolveFrom(String(req.params?.[1] ?? ""));
+21742:         const authLogin = req.intentHint?.intent === "auth-login";
+21743:         const panel = decodeSignature(isHex(raw) ? safeHexToString(raw) : raw, from2, req.intentHint);
+21744:         if (authLogin)
+21745:           panel.manualApproval = true;
+21746:         await gate(panel, req.sessionId, authLogin);
+21747:         const msg = raw.startsWith("0x") ? { raw } : raw;
+21748:         return vault2.signerFor(from2).signMessage({ message: msg });
+21749:       }
+21750:       if (req.method === "eth_signTypedData_v4") {
+21751:         const from2 = resolveFrom(String(req.params?.[0] ?? ""));
+21752:         const rawTd = req.params?.[1];
+21753:         let td;
+21754:         try {
+21755:           td = typeof rawTd === "string" ? JSON.parse(rawTd) : rawTd;
+21756:         } catch {
+21757:           throw new SignerError("INTERNAL", "eth_signTypedData_v4: malformed typed data");
+21758:         }
+21759:         if (!td || typeof td !== "object" || !td.primaryType || !td.types) {
+21760:           throw new SignerError("INTERNAL", "eth_signTypedData_v4: missing primaryType/types");
+21761:         }
+21762:         const domain = { ...td.domain ?? {} };
+21763:         if (domain.chainId != null && typeof domain.chainId !== "number" && typeof domain.chainId !== "bigint") {
+21764:           try {
+21765:             domain.chainId = BigInt(domain.chainId);
+21766:           } catch {
+21767:           }
+21768:         }
+21769:         const panel = decodeTypedData({ ...td, domain }, from2, req.intentHint);
+21770:         if (opts.source === "dapp")
+21771:           panel.network = vault2.humanChain.name;
+21772:         panel.manualApproval = true;
+21773:         await gate(panel, req.sessionId, true);
+21774:         const { EIP712Domain: _eip712Domain, ...types } = td.types ?? {};
+21775:         return vault2.signerFor(from2).signTypedData({
+21776:           domain,
+21777:           types,
+21778:           primaryType: td.primaryType,
+21779:           message: td.message ?? {}
+21780:         });
+21781:       }
+21782:       throw new SignerError("UNSUPPORTED_METHOD", `gated method not supported: ${req.method}`);
+21783:     } finally {
+21784:       busy = false;
+21785:     }
+21786:   }
+21787:   const handle = async function handle2(req) {
+21788:     switch (req.method) {
+21789:       case "eth_accounts":
+21790:       case "eth_requestAccounts":
+21791:         return [account()];
+21792:       case "eth_chainId":
+21793:         return numberToHex(opts.source === "dapp" ? vault2.humanChain.chainId : CHAIN_ID);
+21794:       default: {
+21795:         const m = req.method;
+21796:         if (CHAIN_SWITCH.has(m))
+21797:           throw new SignerError("UNSUPPORTED_METHOD", `chain switching is not supported (demo is ${CHAIN_ID} only)`);
+21798:         if (m === "wallet_getCapabilities")
+21799:           return {};
+21800:         if (GATED.has(m))
+21801:           return handleGated(req);
+21802:         if (m.startsWith("wallet_"))
+21803:           throw new SignerError("UNSUPPORTED_METHOD", `wallet method not supported: ${m}`);
+21804:         return (opts.source === "dapp" ? vault2.humanPublicClient : vault2.publicClient).request({ method: req.method, params: req.params });
+21805:       }
+21806:     }
+21807:   };
+21808:   handle.releaseLock = () => {
+21809:     busy = false;
+21810:   };
+21811:   return handle;
+21812: }
+21813: async function startSigner(opts) {
+21814:   const { vault: vault2 } = opts;
+21815:   const token = nc.randomBytes(24).toString("hex");
+21816:   const handle = makeSignerHandler(vault2, opts.approver, { useGrants: true, source: "agent", now: opts.now, onTx: opts.onTx });
+21817:   const server = node_http.createServer((httpReq, httpRes) => {
+21818:     if (httpReq.method !== "POST") {
+21819:       httpRes.writeHead(405).end();
+21820:       return;
+21821:     }
+21822:     if (httpReq.headers.authorization !== `Bearer ${token}`) {
+21823:       httpRes.writeHead(401).end(JSON.stringify({ error: { code: "INTERNAL", message: "unauthorized" } }));
+21824:       return;
+21825:     }
+21826:     let body = "";
+21827:     httpReq.on("data", (c) => body += c);
+21828:     httpReq.on("end", async () => {
+21829:       try {
+21830:         const result = await handle(JSON.parse(body));
+21831:         httpRes.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ result }));
+21832:       } catch (e) {
+21833:         const err = e instanceof SignerError ? { code: e.code, message: e.message } : { code: "INTERNAL", message: String(e?.message ?? e) };
+21834:         httpRes.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ error: err }));
+21835:       }
+21836:     });
+21837:   });
+21838:   await new Promise((resolve) => server.listen(opts.port ?? 0, "127.0.0.1", resolve));
+21839:   const addr = server.address();
+21840:   const port = typeof addr === "object" && addr ? addr.port : opts.port;
+21841:   return {
+21842:     server,
+21843:     url: `http://127.0.0.1:${port}`,
+21844:     token,
+21845:     account: vault2.selectedAddress(),
+21846:     releaseLock: () => handle.releaseLock(),
+21847:     close: () => new Promise((resolve) => {
+21848:       handle.releaseLock();
+21849:       server.close(() => resolve());
+21850:     })
+21851:   };
+21852: }
+
+// ===== userData VAULT_PATH (21936-21945) =====
+21936: const userData = electron.app.getPath("userData");
+21937: const VAULT_PATH = node_path.join(userData, "vault.json");
+21938: const SETTINGS_PATH = node_path.join(userData, "settings.json");
+21939: const SESSIONS_DIR = node_path.join(userData, "sessions");
+21940: const TOKENS_DIR = node_path.join(userData, "tokens");
+21941: const ACTIVITY_DIR = node_path.join(userData, "activity");
+21942: const RPC_PATH = node_path.join(userData, "rpc.json");
+21943: const USER_RPC_PATH = node_path.join(userData, "user-rpc.json");
+21944: const RELAY_BUNDLE_PATH = node_path.join(userData, "relay-bundle.json");
+21945: const vault = new WalletVault(VAULT_PATH);
+
+// ===== resetProfile (21968-21994) =====
+21968: function resetProfile() {
+21969:   vault.lock();
+21970:   for (const p of [VAULT_PATH, SETTINGS_PATH]) {
+21971:     if (node_fs.existsSync(p)) node_fs.rmSync(p, { force: true });
+21972:   }
+21973:   for (const d of [SESSIONS_DIR, ACTIVITY_DIR, TOKENS_DIR]) {
+21974:     if (node_fs.existsSync(d)) node_fs.rmSync(d, { recursive: true, force: true });
+21975:   }
+21976:   if (node_fs.existsSync(RPC_PATH)) node_fs.rmSync(RPC_PATH, { force: true });
+21977:   if (node_fs.existsSync(USER_RPC_PATH)) node_fs.rmSync(USER_RPC_PATH, { force: true });
+21978:   if (node_fs.existsSync(AUTOLOCK_PATH)) node_fs.rmSync(AUTOLOCK_PATH, { force: true });
+21979:   {
+21980:     const m = node_path.join(userData, "memory.json");
+21981:     if (node_fs.existsSync(m)) node_fs.rmSync(m, { force: true });
+21982:   }
+21983:   {
+21984:     const b = node_path.join(userData, "browser.json");
+21985:     if (node_fs.existsSync(b)) node_fs.rmSync(b, { force: true });
+21986:   }
+21987:   {
+21988:     const lg = node_path.join(userData, "login-guard.json");
+21989:     if (node_fs.existsSync(lg)) node_fs.rmSync(lg, { force: true });
+21990:   }
+21991:   if (node_fs.existsSync(RELAY_BUNDLE_PATH)) node_fs.rmSync(RELAY_BUNDLE_PATH, { force: true });
+21992:   setActiveRpc(void 0);
+21993: }
+21994: let mainWindow = null;
+
+// ===== relay/dapp/agent signer binding (22220-22245) =====
+22220: }
+22221: const sharedApprover = { approve: (panel) => requestApproval(panel) };
+22222: const relayLoginHandler = makeSignerHandler(vault, sharedApprover, { useGrants: true, source: "agent" });
+22223: async function signRelayLogin(message, account) {
+22224:   const sig = await relayLoginHandler({
+22225:     method: "personal_sign",
+22226:     params: [message, account],
+22227:     intentHint: { intent: "auth-login", human: "Sign in to the LLM Relay" }
+22228:   });
+22229:   return sig;
+22230: }
+22231: const dappHandler = makeSignerHandler(vault, sharedApprover, { useGrants: false, source: "dapp", onTx: (e) => recordActivity(e.from, e.method ?? "Contract call", e.txHash) });
+22232: function handleDappRequest(req) {
+22233:   return dappHandler(req);
+22234: }
+22235: let signer = null;
+22236: async function ensureSigner() {
+22237:   if (!signer) signer = await startSigner({ vault, approver: sharedApprover, onTx: (e) => recordActivity(e.from, e.method ?? "Contract call", e.txHash, AGENT_CHAIN.key) });
+22238:   return { url: signer.url, token: signer.token, account: signer.account };
+22239: }
+22240: async function stopSigner() {
+22241:   if (signer) {
+22242:     await signer.close();
+22243:     signer = null;
+22244:   }
+22245: }
+
+// ===== loginGuard (22732-22769) =====
+22732: const GUARD_PATH = node_path.join(electron.app.getPath("userData"), "login-guard.json");
+22733: const FREE_ATTEMPTS = 5;
+22734: const BASE_LOCK_MS = 3e4;
+22735: const MAX_LOCK_MS = 15 * 6e4;
+22736: function load$1() {
+22737:   if (!node_fs.existsSync(GUARD_PATH)) return { failCount: 0, lockedUntil: 0 };
+22738:   try {
+22739:     return JSON.parse(node_fs.readFileSync(GUARD_PATH, "utf8"));
+22740:   } catch {
+22741:     return { failCount: 0, lockedUntil: 0 };
+22742:   }
+22743: }
+22744: function save$1(s) {
+22745:   node_fs.writeFileSync(GUARD_PATH, JSON.stringify(s, null, 2));
+22746: }
+22747: const loginGuard = {
+22748:   /** Call before attempting unlock. Returns the remaining lockout in ms (0 = clear). */
+22749:   lockedForMs(now = Date.now()) {
+22750:     const { lockedUntil } = load$1();
+22751:     return lockedUntil > now ? lockedUntil - now : 0;
+22752:   },
+22753:   /** Record a wrong password; arm the lockout once past the free attempts. */
+22754:   recordFailure(now = Date.now()) {
+22755:     const s = load$1();
+22756:     s.failCount += 1;
+22757:     if (s.failCount > FREE_ATTEMPTS) {
+22758:       const lockMs = Math.min(BASE_LOCK_MS * 2 ** (s.failCount - FREE_ATTEMPTS - 1), MAX_LOCK_MS);
+22759:       s.lockedUntil = now + lockMs;
+22760:     }
+22761:     save$1(s);
+22762:   },
+22763:   /** Successful unlock — clear the counter. */
+22764:   recordSuccess() {
+22765:     save$1({ failCount: 0, lockedUntil: 0 });
+22766:   }
+22767: };
+22768: const FETCH_TIMEOUT_MS = 8e3;
+22769: let ready = false;
+
+// ===== auth/wallet IPC handlers (23085-23142) =====
+23085:   electron.ipcMain.handle("auth:isInitialized", () => vault.isInitialized());
+23086:   electron.ipcMain.handle("auth:isUnlocked", () => vault.isUnlocked);
+23087:   electron.ipcMain.handle("auth:setup", (_e, password) => {
+23088:     if (vault.isInitialized()) throw new Error("VAULT_EXISTS");
+23089:     return vault.setup(password);
+23090:   });
+23091:   electron.ipcMain.handle("auth:setupFromMnemonic", (_e, password, mnemonic) => {
+23092:     if (vault.isInitialized()) throw new Error("VAULT_EXISTS");
+23093:     return vault.setupFromMnemonic(password, mnemonic);
+23094:   });
+23095:   electron.ipcMain.handle("auth:unlock", (_e, password) => {
+23096:     const lockMs = loginGuard.lockedForMs();
+23097:     if (lockMs > 0) throw new Error(`LOCKED_OUT:${Math.ceil(lockMs / 1e3)}`);
+23098:     try {
+23099:       vault.unlock(password);
+23100:     } catch (e) {
+23101:       loginGuard.recordFailure();
+23102:       throw e;
+23103:     }
+23104:     loginGuard.recordSuccess();
+23105:     applyEffectiveRpc();
+23106:     resetCurrentChain();
+23107:     void selectLineAtLogin();
+23108:     return true;
+23109:   });
+23110:   electron.ipcMain.handle("auth:isBackedUp", () => vault.isBackedUp);
+23111:   electron.ipcMain.handle("auth:confirmBackup", () => {
+23112:     vault.confirmBackup();
+23113:     return true;
+23114:   });
+23115:   electron.ipcMain.handle("auth:peekMnemonic", () => vault.peekMnemonicForBackup());
+23116:   electron.ipcMain.handle("auth:lock", () => {
+23117:     signOutTeardown();
+23118:     return true;
+23119:   });
+23120:   electron.ipcMain.handle("auth:reset", () => {
+23121:     resetProfile();
+23122:     resetHarness();
+23123:     resetAgent();
+23124:     return true;
+23125:   });
+23126:   electron.ipcMain.handle("wallet:list", () => vault.listAccounts());
+23127:   electron.ipcMain.handle("wallet:create", () => vault.createAccount());
+23128:   electron.ipcMain.handle("wallet:import", (_e, pk) => vault.importPrivateKey(pk));
+23129:   electron.ipcMain.handle("wallet:remove", (_e, addr, password) => {
+23130:     vault.removeAccount(addr, password);
+23131:     return vault.listAccounts();
+23132:   });
+23133:   electron.ipcMain.handle("wallet:select", (_e, addr) => {
+23134:     vault.select(addr);
+23135:     return vault.selected();
+23136:   });
+23137:   electron.ipcMain.handle("wallet:selected", () => vault.isUnlocked ? vault.selected() : null);
+23138:   electron.ipcMain.handle("wallet:rename", (_e, addr, name) => {
+23139:     vault.rename(addr, name);
+23140:     return vault.listAccounts();
+23141:   });
+23142:   electron.ipcMain.handle("wallet:exportPrivateKey", (_e, addr, password) => vault.exportPrivateKey(addr, password));
+

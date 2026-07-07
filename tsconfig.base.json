@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowSyntheticDefaultImports": true,
+    "types": [],
+    "paths": {
+      "@hd-wallet/shared": [
+        "./packages/shared/src/index.ts"
+      ],
+      "@hd-wallet/wallet-core": [
+        "./packages/wallet-core/src/index.ts"
+      ],
+      "@hd-wallet/wallet-service": [
+        "./packages/wallet-service/src/index.ts"
+      ],
+      "@hd-wallet/wallet-vue": [
+        "./packages/wallet-vue/src/index.ts"
+      ],
+      "@hd-wallet/connectors": [
+        "./packages/connectors/src/index.ts"
+      ],
+      "@hd-wallet/registry": [
+        "./packages/registry/src/index.ts"
+      ],
+      "@hd-wallet/wallet-service/file-storage": [
+        "./packages/wallet-service/src/adapters/fileStorage.ts"
+      ],
+      "@hd-wallet/wallet-local-client": [
+        "./packages/wallet-local-client/src/index.ts"
+      ],
+      "@hd-wallet/ethers-adapter": [
+        "./packages/ethers-adapter/src/index.ts"
+      ]
+    }
+  }
+}

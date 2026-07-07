@@ -1,0 +1,21 @@
+{
+  "name": "@hd-wallet/demo",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@hd-wallet/wallet-service": "0.1.0",
+    "@hd-wallet/wallet-vue": "0.1.0",
+    "@hd-wallet/registry": "0.1.0",
+    "@hd-wallet/connectors": "0.1.0",
+    "viem": "^2.41.0",
+    "vue": "^3.5.24",
+    "@hd-wallet/wallet-local-client": "0.1.0"
+  }
+}

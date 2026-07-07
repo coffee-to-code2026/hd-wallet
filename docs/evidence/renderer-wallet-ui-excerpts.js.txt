@@ -1,0 +1,966 @@
+// Source: /tmp/barkx_source/out/renderer/assets/index-CPvAfq2_.js
+// Generated numbered excerpt for reverse_hd_wallet docs
+
+// ===== Login + BackupGate (48602-48888) =====
+48602: function Login(props) {
+48603:   const { t } = useT();
+48604:   const [pw, setPw] = reactExports.useState("");
+48605:   const [pw2, setPw2] = reactExports.useState("");
+48606:   const [phrase, setPhrase] = reactExports.useState("");
+48607:   const [mode2, setMode] = reactExports.useState("choose");
+48608:   const [agreed, setAgreed] = reactExports.useState(false);
+48609:   const [error2, setError] = reactExports.useState("");
+48610:   const [busy, setBusy] = reactExports.useState(false);
+48611:   const [confirmingReset, setConfirmingReset] = reactExports.useState(false);
+48612:   const [vaultExists, setVaultExists] = reactExports.useState(false);
+48613:   const [lockUntil, setLockUntil] = reactExports.useState(0);
+48614:   reactExports.useEffect(() => {
+48615:     if (!lockUntil) return;
+48616:     const tick = () => {
+48617:       const rem = Math.ceil((lockUntil - Date.now()) / 1e3);
+48618:       if (rem <= 0) {
+48619:         setLockUntil(0);
+48620:         setError("");
+48621:       } else setError(t("login.lockout", { n: rem }));
+48622:     };
+48623:     tick();
+48624:     const id = setInterval(tick, 1e3);
+48625:     return () => clearInterval(id);
+48626:   }, [lockUntil]);
+48627:   const locked = lockUntil > Date.now();
+48628:   async function doReset() {
+48629:     await window.barkx.auth.reset();
+48630:     setConfirmingReset(false);
+48631:     setPw("");
+48632:     setPw2("");
+48633:     setPhrase("");
+48634:     setError("");
+48635:     setMode("choose");
+48636:     setAgreed(false);
+48637:     setVaultExists(false);
+48638:     props.onReset();
+48639:   }
+48640:   const initFlow = !props.initialized && !vaultExists;
+48641:   const wordCount = phrase.trim() ? phrase.trim().split(/\s+/).length : 0;
+48642:   const phraseOk = mode2 === "import" ? wordCount === 12 : true;
+48643:   const canSubmit = initFlow ? pw.length >= 6 && pw === pw2 && phraseOk : pw.length > 0;
+48644:   async function submit() {
+48645:     if (lockUntil > Date.now()) return;
+48646:     setError("");
+48647:     setBusy(true);
+48648:     try {
+48649:       if (initFlow) {
+48650:         if (await window.barkx.auth.isInitialized()) {
+48651:           setVaultExists(true);
+48652:           setError(t("login.walletExists"));
+48653:           return;
+48654:         }
+48655:         if (pw !== pw2) throw new Error("Passwords do not match");
+48656:         if (mode2 === "import") {
+48657:           await window.barkx.auth.setupFromMnemonic(pw, phrase);
+48658:           props.onUnlocked();
+48659:         } else {
+48660:           const { mnemonic } = await window.barkx.auth.setup(pw);
+48661:           props.onSetup(mnemonic);
+48662:         }
+48663:       } else {
+48664:         await window.barkx.auth.unlock(pw);
+48665:         props.onUnlocked();
+48666:       }
+48667:     } catch (e) {
+48668:       const msg = String(e.message);
+48669:       const lock = msg.match(/LOCKED_OUT:(\d+)/);
+48670:       if (msg.includes("VAULT_EXISTS") || msg.includes("vault already initialized")) {
+48671:         setVaultExists(true);
+48672:         setError(t("login.walletExists"));
+48673:       } else if (lock) {
+48674:         setLockUntil(Date.now() + Number(lock[1]) * 1e3);
+48675:       } else {
+48676:         setError(initFlow ? msg.includes("INVALID_MNEMONIC") ? t("login.invalidMnemonic") : msg : msg.includes("BAD_PASSWORD") ? t("login.incorrectPassword") : friendlyError(t, e));
+48677:       }
+48678:       setPw("");
+48679:       setPw2("");
+48680:     } finally {
+48681:       setBusy(false);
+48682:     }
+48683:   }
+48684:   if (initFlow && mode2 === "choose") {
+48685:     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "login-wrap", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "login-card", children: [
+48686:       /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: "login-logo", src: logo, alt: "BarkX" }),
+48687:       /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: t("login.setupTitle") }),
+48688:       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", children: t("login.setupSubtitle") }),
+48689:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", style: { width: "100%" }, onClick: () => {
+48690:         setError("");
+48691:         setMode("create");
+48692:       }, children: t("login.createWallet") }),
+48693:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", style: { width: "100%" }, onClick: () => {
+48694:         setError("");
+48695:         setMode("import");
+48696:       }, children: t("login.importPhrase") })
+48697:     ] }) });
+48698:   }
+48699:   if (initFlow && !agreed) {
+48700:     return /* @__PURE__ */ jsxRuntimeExports.jsx(
+48701:       AgreementGate,
+48702:       {
+48703:         onAgree: async () => {
+48704:           await window.barkx.agreement.setAccepted(AGREEMENT_PACK_VERSION);
+48705:           setAgreed(true);
+48706:         },
+48707:         onDecline: () => {
+48708:           setError("");
+48709:           setPw("");
+48710:           setPw2("");
+48711:           setPhrase("");
+48712:           setMode("choose");
+48713:         }
+48714:       }
+48715:     );
+48716:   }
+48717:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "login-wrap", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "login-card", children: [
+48718:     /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: "login-logo", src: logo, alt: "BarkX" }),
+48719:     /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: !initFlow ? t("login.welcomeBack") : mode2 === "import" ? t("login.importPhrase") : t("login.createWallet") }),
+48720:     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", children: !initFlow ? t("login.unlockSubtitle") : mode2 === "import" ? t("login.importSubtitle") : t("login.createSubtitle") }),
+48721:     initFlow && mode2 === "import" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+48722:       /* @__PURE__ */ jsxRuntimeExports.jsx(
+48723:         "textarea",
+48724:         {
+48725:           className: "field mono",
+48726:           rows: 3,
+48727:           placeholder: t("login.phrasePlaceholder"),
+48728:           value: phrase,
+48729:           autoFocus: true,
+48730:           spellCheck: false,
+48731:           autoCapitalize: "off",
+48732:           autoCorrect: "off",
+48733:           onChange: (e) => setPhrase(e.target.value)
+48734:         }
+48735:       ),
+48736:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "muted", style: { fontSize: 12, color: "var(--text-muted)" }, children: t("login.wordCount", { n: wordCount }) })
+48737:     ] }),
+48738:     /* @__PURE__ */ jsxRuntimeExports.jsx(
+48739:       "input",
+48740:       {
+48741:         className: "field",
+48742:         type: "password",
+48743:         placeholder: t("login.passwordPlaceholder"),
+48744:         value: pw,
+48745:         autoFocus: !(initFlow && mode2 === "import"),
+48746:         onChange: (e) => setPw(e.target.value),
+48747:         onKeyDown: (e) => {
+48748:           if (e.key === "Enter" && !initFlow && canSubmit) submit();
+48749:         }
+48750:       }
+48751:     ),
+48752:     initFlow && /* @__PURE__ */ jsxRuntimeExports.jsx(
+48753:       "input",
+48754:       {
+48755:         className: "field",
+48756:         type: "password",
+48757:         placeholder: t("login.confirmPasswordPlaceholder"),
+48758:         value: pw2,
+48759:         onChange: (e) => setPw2(e.target.value),
+48760:         onKeyDown: (e) => {
+48761:           if (e.key === "Enter" && canSubmit) submit();
+48762:         }
+48763:       }
+48764:     ),
+48765:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+48766:     /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", style: { width: "100%" }, disabled: !canSubmit || busy || locked, onClick: submit, children: !initFlow ? t("login.unlock") : mode2 === "import" ? t("login.importContinue") : t("common.start") }),
+48767:     initFlow && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+48768:       "div",
+48769:       {
+48770:         className: "copy-btn",
+48771:         style: { cursor: "pointer", fontSize: 12, textAlign: "center" },
+48772:         onClick: () => {
+48773:           setError("");
+48774:           setPw("");
+48775:           setPw2("");
+48776:           setPhrase("");
+48777:           setMode("choose");
+48778:           setAgreed(false);
+48779:         },
+48780:         children: [
+48781:           "← ",
+48782:           t("common.back")
+48783:         ]
+48784:       }
+48785:     ),
+48786:     !initFlow && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { style: { borderTop: "1px solid var(--border-dark)", paddingTop: 18 }, children: !confirmingReset ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "copy-btn", style: { cursor: "pointer", fontSize: 12 }, onClick: () => setConfirmingReset(true), children: t("login.forgotPassword") }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+48787:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", style: { minHeight: 0 }, children: t("login.resetWarning") }),
+48788:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", style: { marginTop: 10 }, children: [
+48789:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: () => setConfirmingReset(false), children: t("common.cancel") }),
+48790:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn danger", onClick: doReset, children: t("login.eraseEverything") })
+48791:       ] })
+48792:     ] }) })
+48793:   ] }) });
+48794: }
+48795: function pickQuizIndices(count, n) {
+48796:   const idx = Array.from({ length: count }, (_, i) => i);
+48797:   for (let i = idx.length - 1; i > 0; i--) {
+48798:     const j = Math.floor(Math.random() * (i + 1));
+48799:     [idx[i], idx[j]] = [idx[j], idx[i]];
+48800:   }
+48801:   return idx.slice(0, n).sort((a, b) => a - b);
+48802: }
+48803: function BackupGate(props) {
+48804:   const { t } = useT();
+48805:   const [step, setStep] = reactExports.useState("show");
+48806:   const [answers, setAnswers] = reactExports.useState({});
+48807:   const [busy, setBusy] = reactExports.useState(false);
+48808:   const [error2, setError] = reactExports.useState("");
+48809:   const words = reactExports.useMemo(() => props.mnemonic ? props.mnemonic.split(" ") : [], [props.mnemonic]);
+48810:   const quiz = reactExports.useMemo(
+48811:     () => words.length ? pickQuizIndices(words.length, Math.min(3, words.length)) : [],
+48812:     [step === "quiz", words.length]
+48813:   );
+48814:   async function verify() {
+48815:     const ok2 = quiz.every((i) => (answers[i] ?? "").trim().toLowerCase() === words[i]?.toLowerCase());
+48816:     if (!ok2) {
+48817:       setError(t("backup.wordsMismatch"));
+48818:       return;
+48819:     }
+48820:     setBusy(true);
+48821:     setError("");
+48822:     try {
+48823:       await window.barkx.auth.confirmBackup();
+48824:       props.onDone();
+48825:     } catch (e) {
+48826:       setError(friendlyError(t, e));
+48827:       setBusy(false);
+48828:     }
+48829:   }
+48830:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "login-wrap", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "login-card backup-card", children: [
+48831:     /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: "login-logo", src: logo, alt: "BarkX" }),
+48832:     step === "show" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+48833:       /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: t("backup.showTitle") }),
+48834:       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "muted", children: [
+48835:         t("backup.showIntro"),
+48836:         /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { children: [
+48837:           " ",
+48838:           t("backup.showWarningBold")
+48839:         ] })
+48840:       ] }),
+48841:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mnemonic-grid", children: words.map((w, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mnemonic-word", children: [
+48842:         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mnemonic-idx", children: i + 1 }),
+48843:         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mnemonic-text", children: w })
+48844:       ] }, i)) }),
+48845:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "warn-text", children: t("backup.neverShare") }),
+48846:       /* @__PURE__ */ jsxRuntimeExports.jsx(
+48847:         "button",
+48848:         {
+48849:           className: "btn primary",
+48850:           style: { width: "100%" },
+48851:           onClick: () => {
+48852:             setError("");
+48853:             setAnswers({});
+48854:             setStep("quiz");
+48855:           },
+48856:           children: t("backup.writtenDown")
+48857:         }
+48858:       )
+48859:     ] }),
+48860:     step === "quiz" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+48861:       /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: t("backup.quizTitle") }),
+48862:       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", children: t("backup.quizIntro") }),
+48863:       quiz.map((i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "quiz-row", children: [
+48864:         /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "quiz-label", children: t("backup.wordN", { n: i + 1 }) }),
+48865:         /* @__PURE__ */ jsxRuntimeExports.jsx(
+48866:           "input",
+48867:           {
+48868:             className: "field",
+48869:             type: "text",
+48870:             autoComplete: "off",
+48871:             autoCorrect: "off",
+48872:             spellCheck: false,
+48873:             value: answers[i] ?? "",
+48874:             onChange: (e) => setAnswers((a) => ({ ...a, [i]: e.target.value }))
+48875:           }
+48876:         )
+48877:       ] }, i)),
+48878:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+48879:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+48880:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", disabled: busy, onClick: () => {
+48881:           setError("");
+48882:           setStep("show");
+48883:         }, children: t("common.back") }),
+48884:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", disabled: busy, onClick: verify, children: t("backup.confirmContinue") })
+48885:       ] })
+48886:     ] })
+48887:   ] }) });
+48888: }
+
+// ===== Wallet + account modals (51659-52207) =====
+51659: function Wallet(props) {
+51660:   const { t } = useT();
+51661:   const [accounts, setAccounts] = reactExports.useState([]);
+51662:   const [selected, setSelected] = reactExports.useState(null);
+51663:   const [balances, setBalances] = reactExports.useState(null);
+51664:   const [tokenList, setTokenList] = reactExports.useState([]);
+51665:   const [activity, setActivity] = reactExports.useState([]);
+51666:   const [chain, setChain] = reactExports.useState(null);
+51667:   const [tab2, setTab] = reactExports.useState("tokens");
+51668:   const [showCreateConfirm, setShowCreateConfirm] = reactExports.useState(false);
+51669:   const [showImport, setShowImport] = reactExports.useState(false);
+51670:   const [showImportToken, setShowImportToken] = reactExports.useState(false);
+51671:   const [showSend, setShowSend] = reactExports.useState(false);
+51672:   const [showReceive, setShowReceive] = reactExports.useState(false);
+51673:   const [tokenDetail, setTokenDetail] = reactExports.useState(null);
+51674:   const [ctx, setCtx] = reactExports.useState(null);
+51675:   const [renameFor, setRenameFor] = reactExports.useState(null);
+51676:   const [exportFor, setExportFor] = reactExports.useState(null);
+51677:   const [removeFor, setRemoveFor] = reactExports.useState(null);
+51678:   const [copied, setCopied] = reactExports.useState(false);
+51679:   const loadAccounts = reactExports.useCallback(async () => {
+51680:     const list2 = await window.barkx.wallet.list();
+51681:     setAccounts(list2);
+51682:     const sel = await window.barkx.wallet.selected();
+51683:     setSelected(sel ?? list2[0] ?? null);
+51684:   }, []);
+51685:   const loadTokens = reactExports.useCallback(async (addr) => setTokenList(await window.barkx.wallet.tokenList(addr)), []);
+51686:   const refreshBalances = reactExports.useCallback((addr) => {
+51687:     window.barkx.wallet.balances(addr).then(setBalances).catch(() => {
+51688:     });
+51689:   }, []);
+51690:   reactExports.useEffect(() => {
+51691:     loadAccounts();
+51692:   }, [loadAccounts]);
+51693:   const notifyPanel = props.onPanelOpenChange;
+51694:   reactExports.useEffect(() => {
+51695:     notifyPanel(showSend);
+51696:   }, [showSend, notifyPanel]);
+51697:   reactExports.useEffect(() => {
+51698:     if (!ctx) return;
+51699:     const close = () => setCtx(null);
+51700:     window.addEventListener("click", close);
+51701:     return () => window.removeEventListener("click", close);
+51702:   }, [ctx]);
+51703:   reactExports.useEffect(() => {
+51704:     window.barkx.chain.current().then(setChain).catch(() => {
+51705:     });
+51706:   }, [props.chainNonce]);
+51707:   reactExports.useEffect(() => {
+51708:     if (!selected) return;
+51709:     setBalances(null);
+51710:     loadTokens(selected.address);
+51711:     refreshBalances(selected.address);
+51712:     const id = setInterval(() => refreshBalances(selected.address), 12e3);
+51713:     return () => clearInterval(id);
+51714:   }, [selected, refreshBalances, loadTokens, props.chainNonce]);
+51715:   reactExports.useEffect(() => {
+51716:     if (!selected || tab2 !== "activity") return;
+51717:     const load = () => window.barkx.wallet.activity(selected.address).then(setActivity).catch(() => {
+51718:     });
+51719:     load();
+51720:     const id = setInterval(load, 8e3);
+51721:     return () => clearInterval(id);
+51722:   }, [selected, tab2, props.chainNonce]);
+51723:   async function pick(a) {
+51724:     await window.barkx.wallet.select(a.address);
+51725:     setSelected(a);
+51726:     props.onSelectedChange();
+51727:   }
+51728:   async function createAccount() {
+51729:     await window.barkx.wallet.create();
+51730:     await loadAccounts();
+51731:   }
+51732:   function copy() {
+51733:     if (selected) {
+51734:       navigator.clipboard.writeText(selected.address);
+51735:       setCopied(true);
+51736:       setTimeout(() => setCopied(false), 1200);
+51737:     }
+51738:   }
+51739:   const balanceOf = (sym) => sym === "ETH" ? balances?.eth.display : balances?.tokens.find((x) => x.symbol === sym)?.display;
+51740:   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+51741:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-col", children: [
+51742:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-col-header", children: [
+51743:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", style: { flex: 1 }, onClick: () => setShowCreateConfirm(true), children: t("wallet.create") }),
+51744:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", style: { flex: 1 }, onClick: () => setShowImport(true), children: t("wallet.import") })
+51745:       ] }),
+51746:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-scroll", children: accounts.map((a) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+51747:         "div",
+51748:         {
+51749:           className: `list-item acct-item ${selected?.address === a.address ? "active" : ""}`,
+51750:           onClick: () => pick(a),
+51751:           onContextMenu: (e) => {
+51752:             e.preventDefault();
+51753:             setCtx({ x: e.clientX, y: e.clientY, addr: a.address });
+51754:           },
+51755:           children: [
+51756:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-item-main", children: [
+51757:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { children: a.name }),
+51758:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sub", children: short(a.address) })
+51759:             ] }),
+51760:             a.type === "imported" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "badge-imported", children: t("wallet.imported") })
+51761:           ]
+51762:         },
+51763:         a.address
+51764:       )) })
+51765:     ] }),
+51766:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-main", children: selected && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+51767:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "wallet-head", children: [
+51768:         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "addr-line", children: [
+51769:           selected.address,
+51770:           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "copy-btn", onClick: copy, children: copied ? t("common.copied") : t("common.copy") })
+51771:         ] }),
+51772:         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "balance-big", children: balances ? `${balances.eth.display} ETH` : "…" }),
+51773:         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { style: { display: "flex", gap: 10, margin: "12px 0" }, children: [
+51774:           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: () => setShowSend(true), children: t("wallet.send") }),
+51775:           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: () => setShowReceive(true), children: t("wallet.receive") })
+51776:         ] }),
+51777:         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tabs", children: [
+51778:           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `tab ${tab2 === "tokens" ? "active" : ""}`, onClick: () => setTab("tokens"), children: t("wallet.tokens") }),
+51779:           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `tab ${tab2 === "nfts" ? "active" : ""}`, onClick: () => setTab("nfts"), children: t("wallet.nfts") }),
+51780:           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `tab ${tab2 === "activity" ? "active" : ""}`, onClick: () => setTab("activity"), children: t("wallet.activity") })
+51781:         ] })
+51782:       ] }),
+51783:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "wallet-body", children: [
+51784:         tab2 === "tokens" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51785:           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "token-row", children: [
+51786:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51787:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sym", children: "ETH" }),
+51788:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "nm", children: balances?.eth.name ?? chain?.name ?? "…" })
+51789:             ] }),
+51790:             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mono", children: balances?.eth.display ?? "…" })
+51791:           ] }),
+51792:           tokenList.map((t2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "token-row clickable", onClick: () => setTokenDetail(t2), children: [
+51793:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51794:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sym", children: t2.symbol }),
+51795:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "nm", children: t2.name })
+51796:             ] }),
+51797:             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mono", children: balanceOf(t2.symbol) ?? (balances ? "0.000000" : "…") })
+51798:           ] }, t2.address)),
+51799:           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "token-add", onClick: () => setShowImportToken(true), children: t("wallet.importTokenAdd") })
+51800:         ] }),
+51801:         tab2 === "nfts" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51802:           balances && balances.nfts.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", style: { color: "var(--text-muted)" }, children: t("wallet.noNfts") }),
+51803:           (balances?.nfts ?? []).map((n) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "token-row", children: [
+51804:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51805:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sym", children: n.symbol }),
+51806:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "nm", children: n.name })
+51807:             ] }),
+51808:             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mono", children: n.count })
+51809:           ] }, n.symbol))
+51810:         ] }),
+51811:         tab2 === "activity" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51812:           activity.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", style: { color: "var(--text-muted)" }, children: t("wallet.noActivity") }),
+51813:           activity.map((a) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "activity-row", children: [
+51814:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+51815:               /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sym", children: a.method }),
+51816:               /* @__PURE__ */ jsxRuntimeExports.jsx(
+51817:                 "a",
+51818:                 {
+51819:                   className: "nm mono",
+51820:                   role: "button",
+51821:                   title: t("wallet.viewOnExplorer"),
+51822:                   style: { cursor: "pointer" },
+51823:                   onClick: () => props.onOpenTx(txUrl(chain, a.txHash)),
+51824:                   children: short(a.txHash)
+51825:                 }
+51826:               )
+51827:             ] }),
+51828:             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "activity-meta", children: [
+51829:               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `activity-status ${a.status}`, children: t(`wallet.status.${a.status}`) }),
+51830:               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nm", children: new Date(a.ts).toLocaleString() })
+51831:             ] })
+51832:           ] }, a.id))
+51833:         ] })
+51834:       ] })
+51835:     ] }) }),
+51836:     ctx && (() => {
+51837:       const isImported = accounts.find((a) => a.address === ctx.addr)?.type === "imported";
+51838:       return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "ctx-menu", style: { left: ctx.x, top: ctx.y }, onClick: (e) => e.stopPropagation(), children: [
+51839:         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "item", onClick: () => {
+51840:           setRenameFor(ctx.addr);
+51841:           setCtx(null);
+51842:         }, children: t("wallet.rename") }),
+51843:         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "item danger", onClick: () => {
+51844:           setExportFor(ctx.addr);
+51845:           setCtx(null);
+51846:         }, children: t("wallet.exportPk") }),
+51847:         isImported && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "item danger", onClick: () => {
+51848:           setRemoveFor(ctx.addr);
+51849:           setCtx(null);
+51850:         }, children: t("wallet.removeAccount") })
+51851:       ] });
+51852:     })(),
+51853:     showCreateConfirm && /* @__PURE__ */ jsxRuntimeExports.jsx(
+51854:       CreateConfirmModal,
+51855:       {
+51856:         onConfirm: async () => {
+51857:           await createAccount();
+51858:           setShowCreateConfirm(false);
+51859:         },
+51860:         onCancel: () => setShowCreateConfirm(false)
+51861:       }
+51862:     ),
+51863:     showImport && /* @__PURE__ */ jsxRuntimeExports.jsx(ImportModal, { onDone: async () => {
+51864:       setShowImport(false);
+51865:       await loadAccounts();
+51866:     }, onCancel: () => setShowImport(false) }),
+51867:     showImportToken && selected && /* @__PURE__ */ jsxRuntimeExports.jsx(ImportTokenModal, { owner: selected.address, onDone: async () => {
+51868:       setShowImportToken(false);
+51869:       await loadTokens(selected.address);
+51870:       refreshBalances(selected.address);
+51871:     }, onCancel: () => setShowImportToken(false) }),
+51872:     tokenDetail && selected && /* @__PURE__ */ jsxRuntimeExports.jsx(
+51873:       TokenDetailModal,
+51874:       {
+51875:         token: tokenDetail,
+51876:         balance: balanceOf(tokenDetail.symbol) ?? "0",
+51877:         onRemove: async () => {
+51878:           await window.barkx.wallet.removeToken(selected.address, tokenDetail.address);
+51879:           setTokenDetail(null);
+51880:           await loadTokens(selected.address);
+51881:           refreshBalances(selected.address);
+51882:         },
+51883:         onClose: () => setTokenDetail(null)
+51884:       }
+51885:     ),
+51886:     renameFor && /* @__PURE__ */ jsxRuntimeExports.jsx(RenameModal, { address: renameFor, onDone: async () => {
+51887:       setRenameFor(null);
+51888:       await loadAccounts();
+51889:     }, onCancel: () => setRenameFor(null) }),
+51890:     exportFor && /* @__PURE__ */ jsxRuntimeExports.jsx(ExportModal, { address: exportFor, onClose: () => setExportFor(null) }),
+51891:     removeFor && /* @__PURE__ */ jsxRuntimeExports.jsx(
+51892:       RemoveModal,
+51893:       {
+51894:         account: accounts.find((a) => a.address === removeFor) ?? null,
+51895:         onDone: async () => {
+51896:           setRemoveFor(null);
+51897:           await loadAccounts();
+51898:           props.onSelectedChange();
+51899:         },
+51900:         onCancel: () => setRemoveFor(null)
+51901:       }
+51902:     ),
+51903:     showReceive && selected && /* @__PURE__ */ jsxRuntimeExports.jsx(ReceiveModal, { address: selected.address, onClose: () => setShowReceive(false) }),
+51904:     showSend && selected && balances && /* @__PURE__ */ jsxRuntimeExports.jsx(
+51905:       SendPanel,
+51906:       {
+51907:         from: selected.address,
+51908:         balances,
+51909:         tokens: tokenList,
+51910:         nativeSymbol: chain?.nativeSymbol ?? "ETH",
+51911:         onClose: () => setShowSend(false),
+51912:         onSent: () => {
+51913:           setShowSend(false);
+51914:           refreshBalances(selected.address);
+51915:         },
+51916:         onRefresh: () => {
+51917:           refreshBalances(selected.address);
+51918:           window.barkx.wallet.activity(selected.address).then(setActivity).catch(() => {
+51919:           });
+51920:         }
+51921:       }
+51922:     )
+51923:   ] });
+51924: }
+51925: function CreateConfirmModal(props) {
+51926:   const { t } = useT();
+51927:   const [busy, setBusy] = reactExports.useState(false);
+51928:   const [error2, setError] = reactExports.useState("");
+51929:   async function go() {
+51930:     setError("");
+51931:     setBusy(true);
+51932:     try {
+51933:       await props.onConfirm();
+51934:     } catch (e) {
+51935:       setError(friendlyError(t, e));
+51936:       setBusy(false);
+51937:     }
+51938:   }
+51939:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onCancel, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+51940:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.createConfirm.title") }),
+51941:     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "muted", style: { marginBottom: 14, lineHeight: 1.5 }, children: t("wallet.createConfirm.body") }),
+51942:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+51943:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+51944:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onCancel, disabled: busy, children: t("common.cancel") }),
+51945:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: go, disabled: busy, children: busy ? t("wallet.createConfirm.creating") : t("common.confirm") })
+51946:     ] })
+51947:   ] }) });
+51948: }
+51949: function ImportModal(props) {
+51950:   const { t } = useT();
+51951:   const [pk, setPk] = reactExports.useState("");
+51952:   const [error2, setError] = reactExports.useState("");
+51953:   async function confirm() {
+51954:     setError("");
+51955:     try {
+51956:       await window.barkx.wallet.import(pk.trim());
+51957:       props.onDone();
+51958:     } catch (e) {
+51959:       setError(friendlyError(t, e));
+51960:     }
+51961:   }
+51962:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onCancel, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+51963:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.importPk.title") }),
+51964:     /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: "field mono", type: "password", placeholder: t("wallet.importPk.placeholder"), value: pk, autoFocus: true, onChange: (e) => setPk(e.target.value) }),
+51965:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+51966:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+51967:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onCancel, children: t("common.cancel") }),
+51968:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: confirm, disabled: !pk, children: t("common.confirm") })
+51969:     ] })
+51970:   ] }) });
+51971: }
+51972: function ImportTokenModal(props) {
+51973:   const { t } = useT();
+51974:   const [addr, setAddr] = reactExports.useState("");
+51975:   const [preview, setPreview] = reactExports.useState(null);
+51976:   const [error2, setError] = reactExports.useState("");
+51977:   const [busy, setBusy] = reactExports.useState(false);
+51978:   const valid2 = ADDR_RE.test(addr.trim());
+51979:   async function doPreview() {
+51980:     setError("");
+51981:     setPreview(null);
+51982:     setBusy(true);
+51983:     try {
+51984:       setPreview(await window.barkx.wallet.previewToken(addr.trim()));
+51985:     } catch {
+51986:       setError(t("wallet.importToken.invalidErc20"));
+51987:     } finally {
+51988:       setBusy(false);
+51989:     }
+51990:   }
+51991:   async function confirm() {
+51992:     setBusy(true);
+51993:     try {
+51994:       await window.barkx.wallet.addToken(props.owner, addr.trim());
+51995:       props.onDone();
+51996:     } catch (e) {
+51997:       setError(friendlyError(t, e));
+51998:       setBusy(false);
+51999:     }
+52000:   }
+52001:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onCancel, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+52002:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.importToken.title") }),
+52003:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "label", children: t("wallet.importToken.addressLabel") }),
+52004:     /* @__PURE__ */ jsxRuntimeExports.jsx(
+52005:       "input",
+52006:       {
+52007:         className: "field mono",
+52008:         placeholder: "0x…",
+52009:         value: addr,
+52010:         autoFocus: true,
+52011:         onChange: (e) => {
+52012:           setAddr(e.target.value);
+52013:           setPreview(null);
+52014:           setError("");
+52015:         }
+52016:       }
+52017:     ),
+52018:     preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "kv", style: { marginTop: 10 }, children: [
+52019:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "k", children: preview.symbol }),
+52020:       /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "v", children: [
+52021:         preview.name,
+52022:         " · ",
+52023:         t("wallet.importToken.decimals", { n: preview.decimals })
+52024:       ] })
+52025:     ] }),
+52026:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+52027:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52028:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onCancel, children: t("common.cancel") }),
+52029:       preview ? /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: confirm, disabled: busy, children: busy ? t("wallet.importToken.adding") : t("wallet.importToken.add") }) : /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: doPreview, disabled: !valid2 || busy, children: busy ? t("wallet.importToken.checking") : t("wallet.importToken.preview") })
+52030:     ] })
+52031:   ] }) });
+52032: }
+52033: function TokenDetailModal(props) {
+52034:   const { t } = useT();
+52035:   const tok = props.token;
+52036:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+52037:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: tok.symbol }),
+52038:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "kv", children: [
+52039:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "k", children: t("wallet.tokenDetail.name") }),
+52040:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "v", children: tok.name })
+52041:     ] }),
+52042:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "kv", children: [
+52043:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "k", children: t("wallet.tokenDetail.balance") }),
+52044:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "v mono", children: props.balance })
+52045:     ] }),
+52046:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "kv", children: [
+52047:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "k", children: t("wallet.tokenDetail.decimals") }),
+52048:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "v", children: tok.decimals })
+52049:     ] }),
+52050:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "kv", children: [
+52051:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "k", children: t("wallet.tokenDetail.contract") }),
+52052:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "v mono", style: { wordBreak: "break-all" }, children: tok.address })
+52053:     ] }),
+52054:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52055:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn danger", onClick: props.onRemove, children: t("common.remove") }),
+52056:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onClose, children: t("common.close") })
+52057:     ] })
+52058:   ] }) });
+52059: }
+52060: function RenameModal(props) {
+52061:   const { t } = useT();
+52062:   const [name2, setName] = reactExports.useState("");
+52063:   const [error2, setError] = reactExports.useState("");
+52064:   async function confirm() {
+52065:     setError("");
+52066:     try {
+52067:       await window.barkx.wallet.rename(props.address, name2.trim());
+52068:       props.onDone();
+52069:     } catch (e) {
+52070:       setError(friendlyError(t, e));
+52071:     }
+52072:   }
+52073:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onCancel, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+52074:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.renameModal.title") }),
+52075:     /* @__PURE__ */ jsxRuntimeExports.jsx("input", { className: "field", placeholder: t("wallet.renameModal.placeholder"), value: name2, autoFocus: true, maxLength: 40, onChange: (e) => setName(e.target.value) }),
+52076:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+52077:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52078:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onCancel, children: t("common.cancel") }),
+52079:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: confirm, disabled: !name2.trim(), children: t("common.save") })
+52080:     ] })
+52081:   ] }) });
+52082: }
+52083: function RemoveModal(props) {
+52084:   const { t } = useT();
+52085:   const [password, setPassword] = reactExports.useState("");
+52086:   const [error2, setError] = reactExports.useState("");
+52087:   const [busy, setBusy] = reactExports.useState(false);
+52088:   const a = props.account;
+52089:   async function confirm() {
+52090:     if (!a) return;
+52091:     setError("");
+52092:     setBusy(true);
+52093:     try {
+52094:       await window.barkx.wallet.remove(a.address, password);
+52095:       props.onDone();
+52096:     } catch (e) {
+52097:       setError(friendlyError(t, e));
+52098:       setBusy(false);
+52099:     }
+52100:   }
+52101:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: props.onCancel, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+52102:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.removeModal.title") }),
+52103:     /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "muted", style: { marginBottom: 14 }, children: [
+52104:       t("wallet.removeModal.q1"),
+52105:       " ",
+52106:       /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: a?.name }),
+52107:       " (",
+52108:       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mono", children: a ? short(a.address) : "" }),
+52109:       ")",
+52110:       t("wallet.removeModal.q2"),
+52111:       " ",
+52112:       t("wallet.removeModal.backupWarning")
+52113:     ] }),
+52114:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "label", children: t("wallet.removeModal.passwordLabel") }),
+52115:     /* @__PURE__ */ jsxRuntimeExports.jsx(
+52116:       "input",
+52117:       {
+52118:         className: "field",
+52119:         type: "password",
+52120:         placeholder: t("wallet.removeModal.passwordPlaceholder"),
+52121:         value: password,
+52122:         autoFocus: true,
+52123:         onChange: (e) => setPassword(e.target.value),
+52124:         onKeyDown: (e) => {
+52125:           if (e.key === "Enter" && password && !busy) confirm();
+52126:         }
+52127:       }
+52128:     ),
+52129:     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+52130:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52131:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: props.onCancel, disabled: busy, children: t("common.cancel") }),
+52132:       /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn danger", onClick: confirm, disabled: !password || busy, children: busy ? t("wallet.removeModal.removing") : t("common.remove") })
+52133:     ] })
+52134:   ] }) });
+52135: }
+52136: function ExportModal(props) {
+52137:   const { t } = useT();
+52138:   const [step, setStep] = reactExports.useState("warn");
+52139:   const [password, setPassword] = reactExports.useState("");
+52140:   const [pk, setPk] = reactExports.useState("");
+52141:   const [qr, setQr] = reactExports.useState("");
+52142:   const [error2, setError] = reactExports.useState("");
+52143:   const [copied, setCopied] = reactExports.useState(false);
+52144:   async function reveal() {
+52145:     setError("");
+52146:     try {
+52147:       const key = await window.barkx.wallet.exportPrivateKey(props.address, password);
+52148:       setPk(key);
+52149:       setQr(await qrDataUrl(key));
+52150:       setPassword("");
+52151:       setStep("reveal");
+52152:     } catch (e) {
+52153:       setError(friendlyError(t, e));
+52154:     }
+52155:   }
+52156:   function close() {
+52157:     setPk("");
+52158:     setQr("");
+52159:     setPassword("");
+52160:     props.onClose();
+52161:   }
+52162:   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "modal-overlay", onClick: close, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [
+52163:     /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { children: t("wallet.exportModal.title") }),
+52164:     step === "warn" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+52165:       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { style: { color: "var(--red)", lineHeight: 1.5 }, children: t("wallet.exportModal.warning") }),
+52166:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52167:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: close, children: t("common.cancel") }),
+52168:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn danger", onClick: () => setStep("auth"), children: t("wallet.exportModal.understandContinue") })
+52169:       ] })
+52170:     ] }),
+52171:     step === "auth" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+52172:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "label", children: t("wallet.exportModal.reenterPassword") }),
+52173:       /* @__PURE__ */ jsxRuntimeExports.jsx(
+52174:         "input",
+52175:         {
+52176:           className: "field",
+52177:           type: "password",
+52178:           placeholder: t("wallet.removeModal.passwordPlaceholder"),
+52179:           value: password,
+52180:           autoFocus: true,
+52181:           onChange: (e) => setPassword(e.target.value),
+52182:           onKeyDown: (e) => {
+52183:             if (e.key === "Enter" && password) reveal();
+52184:           }
+52185:         }
+52186:       ),
+52187:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "error-text", children: error2 }),
+52188:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52189:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: close, children: t("common.cancel") }),
+52190:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn danger", onClick: reveal, disabled: !password, children: t("wallet.exportModal.reveal") })
+52191:       ] })
+52192:     ] }),
+52193:     step === "reveal" && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+52194:       qr && /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: "qr-img", src: qr, alt: t("wallet.exportModal.qrAlt") }),
+52195:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "label", children: t("wallet.exportModal.privateKey") }),
+52196:       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "field mono", style: { wordBreak: "break-all", userSelect: "all" }, children: pk }),
+52197:       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "panel-actions", children: [
+52198:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn", onClick: () => {
+52199:           navigator.clipboard.writeText(pk);
+52200:           setCopied(true);
+52201:           setTimeout(() => setCopied(false), 1200);
+52202:         }, children: copied ? t("common.copied") : t("common.copy") }),
+52203:         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn primary", onClick: close, children: t("common.done") })
+52204:       ] })
+52205:     ] })
+52206:   ] }) });
+52207: }
+
+// ===== App backup gating (52980-53100) =====
+52980:   const [expiredNotice, setExpiredNotice] = reactExports.useState(false);
+52981:   const [walletPanelOpen, setWalletPanelOpen] = reactExports.useState(false);
+52982:   const [chainNonce, setChainNonce] = reactExports.useState(0);
+52983:   const [browserUrl, setBrowserUrl] = reactExports.useState(null);
+52984:   const [backupMnemonic, setBackupMnemonic] = reactExports.useState(null);
+52985:   const panelOpen = approval !== null || walletPanelOpen;
+52986:   reactExports.useEffect(() => {
+52987:     window.barkx.auth.isInitialized().then((init) => {
+52988:       setInitialized(init);
+52989:       setPhase("login");
+52990:     });
+52991:   }, []);
+52992:   reactExports.useEffect(() => window.barkx.signer.onPrompt((p) => setApproval(p)), []);
+52993:   reactExports.useEffect(() => window.barkx.signer.onExpire(() => {
+52994:     setApproval(null);
+52995:     setExpiredNotice(true);
+52996:   }), []);
+52997:   reactExports.useEffect(() => {
+52998:     if (!expiredNotice) return;
+52999:     const t2 = setTimeout(() => setExpiredNotice(false), 6e3);
+53000:     return () => clearTimeout(t2);
+53001:   }, [expiredNotice]);
+53002:   const refreshSelected = reactExports.useCallback(() => {
+53003:     window.barkx.wallet.selected().then((a) => setSelectedAddr(a?.address ?? ""));
+53004:   }, []);
+53005:   const enterAppReal = reactExports.useCallback(() => {
+53006:     window.barkx.session.purgeExpired();
+53007:     setPhase("app");
+53008:     setSection("barkai");
+53009:     refreshSelected();
+53010:   }, [refreshSelected]);
+53011:   const enterApp = reactExports.useCallback(async () => {
+53012:     const accepted = await window.barkx.agreement.getAccepted();
+53013:     setPhase(accepted === AGREEMENT_PACK_VERSION ? "harness" : "agreement");
+53014:   }, []);
+53015:   const onAgreementAccepted = reactExports.useCallback(async () => {
+53016:     await window.barkx.agreement.setAccepted(AGREEMENT_PACK_VERSION);
+53017:     setPhase("harness");
+53018:   }, []);
+53019:   const onUnlocked = reactExports.useCallback(async () => {
+53020:     setInitialized(true);
+53021:     if (await window.barkx.auth.isBackedUp()) {
+53022:       enterApp();
+53023:       return;
+53024:     }
+53025:     setBackupMnemonic(await window.barkx.auth.peekMnemonic());
+53026:     setPhase("backup");
+53027:   }, [enterApp]);
+53028:   const onSetup = reactExports.useCallback((mnemonic) => {
+53029:     setInitialized(true);
+53030:     setBackupMnemonic(mnemonic);
+53031:     setPhase("backup");
+53032:   }, []);
+53033:   const signOut = reactExports.useCallback(async () => {
+53034:     await window.barkx.auth.lock();
+53035:     setStarted(false);
+53036:     setPhase("login");
+53037:     setNavOpen(false);
+53038:   }, []);
+53039:   reactExports.useEffect(() => {
+53040:     if (phase !== "app") return;
+53041:     let timer;
+53042:     let minutes = 15;
+53043:     let cancelled = false;
+53044:     const arm = () => {
+53045:       if (timer) clearTimeout(timer);
+53046:       timer = setTimeout(() => {
+53047:         void signOut();
+53048:       }, minutes * 6e4);
+53049:     };
+53050:     const onActivity = () => arm();
+53051:     const events = ["mousedown", "keydown", "wheel", "touchstart"];
+53052:     window.barkx.autoLock.get().then((m) => {
+53053:       if (cancelled) return;
+53054:       minutes = m;
+53055:       arm();
+53056:     });
+53057:     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
+53058:     const onChanged = (m) => {
+53059:       minutes = m;
+53060:       arm();
+53061:     };
+53062:     const off = window.barkx.autoLock.onChanged?.(onChanged);
+53063:     return () => {
+53064:       cancelled = true;
+53065:       if (timer) clearTimeout(timer);
+53066:       events.forEach((e) => window.removeEventListener(e, onActivity));
+53067:       off?.();
+53068:     };
+53069:   }, [phase, signOut]);
+53070:   if (phase === "loading") return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "login-wrap" });
+53071:   if (phase === "login" || phase === "agreement" || phase === "backup" || phase === "harness") {
+53072:     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "preapp-wrap", children: [
+53073:       /* @__PURE__ */ jsxRuntimeExports.jsx(EntranceFX, {}),
+53074:       /* @__PURE__ */ jsxRuntimeExports.jsx(LangPicker, {}),
+53075:       !started ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "entrance-actions", children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "entrance-start-btn", onClick: () => setStarted(true), children: t("common.start") }) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "preapp-card-layer", children: [
+53076:         phase === "login" && /* @__PURE__ */ jsxRuntimeExports.jsx(Login, { initialized, onUnlocked, onSetup, onReset: () => setInitialized(false) }),
+53077:         phase === "agreement" && /* @__PURE__ */ jsxRuntimeExports.jsx(AgreementGate, { onAgree: onAgreementAccepted, onDecline: signOut }),
+53078:         phase === "backup" && /* @__PURE__ */ jsxRuntimeExports.jsx(BackupGate, { mnemonic: backupMnemonic, onDone: enterApp }),
+53079:         phase === "harness" && /* @__PURE__ */ jsxRuntimeExports.jsx(HarnessGate, { onReady: enterAppReal })
+53080:       ] })
+53081:     ] });
+53082:   }
+53083:   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "app-shell", children: [
+53084:     expiredNotice && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "expiry-toast", role: "status", onClick: () => setExpiredNotice(false), children: t("app.authExpired") }),
+53085:     /* @__PURE__ */ jsxRuntimeExports.jsx(
+53086:       TopBar,
+53087:       {
+53088:         section,
+53089:         selectedAddr,
+53090:         onHamburger: () => setNavOpen((v) => !v),
+53091:         onSwitchAccount: () => {
+53092:           setSection("wallet");
+53093:         },
+53094:         onChainChange: () => setChainNonce((n) => n + 1)
+53095:       }
+53096:     ),
+53097:     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `app-body ${panelOpen ? "panel-open" : ""}`, children: [
+53098:       /* @__PURE__ */ jsxRuntimeExports.jsx(
+53099:         SideNav,
+53100:         {
+

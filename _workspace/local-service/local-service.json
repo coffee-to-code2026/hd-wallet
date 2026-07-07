@@ -1,0 +1,37 @@
+{
+  "token": "wozijidetoken",
+  "allowedOrigins": [
+    "http://127.0.0.1:*",
+    "http://localhost:*",
+    "http://[::1]:*"
+  ],
+  "approvalUiUrl": "http://localhost:5173/",
+  "autoOpenApprovalUi": true,
+  "defaultChainId": 97,
+  "chains": [
+    {
+      "chainId": 1,
+      "rpcUrl": "https://ethereum-rpc.publicnode.com",
+      "name": "Ethereum",
+      "nativeCurrency": {
+        "name": "ETH",
+        "symbol": "ETH",
+        "decimals": 18
+      }
+    },
+    {
+      "chainId": 97,
+      "rpcUrl": "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+      "name": "BSC Testnet",
+      "nativeCurrency": {
+        "name": "tBNB",
+        "symbol": "tBNB",
+        "decimals": 18
+      }
+    }
+  ],
+  "policy": {
+    "enabled": false,
+    "rules": []
+  }
+}
